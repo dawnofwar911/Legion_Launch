@@ -57,6 +57,14 @@ namespace LegionDeck.GUI
             
             _processMonitor.Start();
 
+            // Connect to the GoTweaks helper if it's installed. When available it owns power/TDP,
+            // and LegionDeck only registers game executables with it.
+            _ = Task.Run(async () =>
+            {
+                var connected = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.EnsureConnectedAsync();
+                Log(connected ? "GoTweaks helper connected; hardware control delegated to GoTweaks." : "GoTweaks helper not available; using built-in Lenovo WMI control.");
+            });
+
             // Background update of library cache - start early
             _ = Task.Run(async () => {
                 var updater = new LegionDeck.Core.Services.LibraryUpdateService();
