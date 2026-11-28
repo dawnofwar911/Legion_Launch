@@ -185,7 +185,7 @@ public class EaLoginForm : Form
                             var token = authValue.Substring(7);
                             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                             Directory.CreateDirectory(authTokensPath);
-                            File.WriteAllText(Path.Combine(authTokensPath, "ea_token.txt"), token);
+                            SecureTokenStore.WriteAllText(Path.Combine(authTokensPath, "ea_token.txt"), token);
                             Log("[SUCCESS] Captured Juno Bearer Token.");
                         }
                     }
@@ -275,7 +275,7 @@ public class EaLoginForm : Form
                         var json = JsonSerializer.Serialize(cookieData, new JsonSerializerOptions { WriteIndented = true });
                         var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                         Directory.CreateDirectory(authTokensPath);
-                        await File.WriteAllTextAsync(Path.Combine(authTokensPath, "ea_cookies.json"), json);
+                        await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "ea_cookies.json"), json);
                         
                         _tcs.TrySetResult("EALoggedIn");
                         this.Close();

@@ -195,7 +195,7 @@ public class EaDataService
     public async Task<string?> GetAuthTokenAsync()
     {
         var tokenPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens", "ea_token.txt");
-        if (File.Exists(tokenPath)) return await File.ReadAllTextAsync(tokenPath);
+        if (File.Exists(tokenPath)) return await SecureTokenStore.ReadAllTextAsync(tokenPath);
         return null;
     }
 

@@ -50,7 +50,7 @@ public class XboxAuthService : IAuthService
         try
         {
             Log("Refreshing Xbox Access Token...");
-            var json = File.ReadAllText(tokenPath);
+            var json = SecureTokenStore.ReadAllText(tokenPath);
             using var doc = JsonDocument.Parse(json);
             
             string? refreshToken = null;
@@ -85,7 +85,7 @@ public class XboxAuthService : IAuthService
                     { "creation_date", DateTime.Now }
                 };
 
-                File.WriteAllText(tokenPath, JsonSerializer.Serialize(newData, new JsonSerializerOptions { WriteIndented = true }));
+                SecureTokenStore.WriteAllText(tokenPath, JsonSerializer.Serialize(newData, new JsonSerializerOptions { WriteIndented = true }));
                 Log("Token refreshed successfully.");
                 return newAccessToken;
             }
@@ -102,7 +102,7 @@ public class XboxAuthService : IAuthService
 
         try
         {
-            var json = File.ReadAllText(tokenPath);
+            var json = SecureTokenStore.ReadAllText(tokenPath);
             using var doc = JsonDocument.Parse(json);
             
             string? accessToken = null;
@@ -285,7 +285,7 @@ public class XboxLoginForm : Form
 
                 var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                 Directory.CreateDirectory(authTokensPath);
-                File.WriteAllText(Path.Combine(authTokensPath, "xbox_live_tokens.json"), JsonSerializer.Serialize(tokenData, new JsonSerializerOptions { WriteIndented = true }));
+                SecureTokenStore.WriteAllText(Path.Combine(authTokensPath, "xbox_live_tokens.json"), JsonSerializer.Serialize(tokenData, new JsonSerializerOptions { WriteIndented = true }));
                 Log("Tokens saved successfully.");
                 _tcs.TrySetResult("XboxLoggedIn");
                 this.Close();

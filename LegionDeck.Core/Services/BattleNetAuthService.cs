@@ -243,7 +243,7 @@ public class BattleNetLoginForm : Form
             if (File.Exists(cookiePath))
             {
                 Log("Injecting saved Battle.net cookies...");
-                var json = await File.ReadAllTextAsync(cookiePath);
+                var json = await SecureTokenStore.ReadAllTextAsync(cookiePath);
                 var cookies = JsonSerializer.Deserialize<List<SerializableCookie>>(json);
                 if (cookies != null)
                 {
@@ -286,7 +286,7 @@ public class BattleNetLoginForm : Form
             var json = JsonSerializer.Serialize(battlenetCookies, new JsonSerializerOptions { WriteIndented = true });
             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
             Directory.CreateDirectory(authTokensPath);
-            await File.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
+            await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
             Log($"Battle.net cookies saved for {battlenetCookies.Count} entries.");
         }
         catch (Exception ex) {{ Log($"Cookie saving failed: {ex.Message}"); }}
@@ -447,7 +447,7 @@ public class BattleNetRefreshForm : Form
             if (File.Exists(cookiePath))
             {
                 Log("Injecting saved Battle.net cookies for refresh...");
-                var json = await File.ReadAllTextAsync(cookiePath);
+                var json = await SecureTokenStore.ReadAllTextAsync(cookiePath);
                 var cookies = JsonSerializer.Deserialize<List<SerializableCookie>>(json);
                 if (cookies != null)
                 {
@@ -490,7 +490,7 @@ public class BattleNetRefreshForm : Form
             var json = JsonSerializer.Serialize(battlenetCookies, new JsonSerializerOptions { WriteIndented = true });
             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
             Directory.CreateDirectory(authTokensPath);
-            await File.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
+            await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
             Log($"Battle.net cookies saved during refresh. Count: {battlenetCookies.Count}");
         }
         catch (Exception ex) {{ Log($"Cookie saving failed during refresh: {ex.Message}"); }}

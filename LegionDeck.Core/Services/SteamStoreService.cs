@@ -22,7 +22,7 @@ public class SteamStoreService
             if (System.IO.File.Exists(cookiePath))
             {
                 var cookieContainer = new System.Net.CookieContainer();
-                var json = System.IO.File.ReadAllText(cookiePath);
+                var json = SecureTokenStore.ReadAllText(cookiePath);
                 using var doc = JsonDocument.Parse(json);
                 
                 foreach (var element in doc.RootElement.EnumerateArray())

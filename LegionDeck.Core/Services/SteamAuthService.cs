@@ -169,7 +169,7 @@ public class SteamAuthService : IAuthService
                 httpClient.DefaultRequestHeaders.Add("Referer", "https://store.steampowered.com/");
 
                 // Load cookies from JSON and inject into CookieContainer
-                var json = await File.ReadAllTextAsync(cookieJsonPath);
+                var json = await SecureTokenStore.ReadAllTextAsync(cookieJsonPath);
                 var cookiesJson = JsonSerializer.Deserialize<List<JsonElement>>(json);
                 
                 if (cookiesJson != null)
@@ -418,7 +418,7 @@ public class SteamLoginForm : Form
             {
                 try 
                 {
-                    var json = await File.ReadAllTextAsync(_cookieJsonPath);
+                    var json = await SecureTokenStore.ReadAllTextAsync(_cookieJsonPath);
                     var cookies = JsonSerializer.Deserialize<List<JsonElement>>(json);
                     
                     if (cookies != null)
@@ -613,7 +613,7 @@ public class SteamLoginForm : Form
 
                     var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                     Directory.CreateDirectory(authTokensPath);
-                    await File.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
+                    await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
                     Log($"Steam cookies saved to: {Path.Combine(authTokensPath, "steam_cookies.json")}");
 
                     _loginResultTcs.TrySetResult("SteamLoggedIn");
@@ -660,7 +660,7 @@ public class SteamLoginForm : Form
 
                 var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                 Directory.CreateDirectory(authTokensPath);
-                await File.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
+                await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
                 Log($"Steam cookies saved to: {Path.Combine(authTokensPath, "steam_cookies.json")}");
 
                 _loginResultTcs?.TrySetResult("SteamLoggedIn");
@@ -704,7 +704,7 @@ public class SteamLoginForm : Form
 
                     var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                     Directory.CreateDirectory(authTokensPath);
-                    await File.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
+                    await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "steam_cookies.json"), json);
                     Log($"Steam cookies saved to: {Path.Combine(authTokensPath, "steam_cookies.json")}");
 
                     _loginResultTcs?.TrySetResult("SteamLoggedIn");

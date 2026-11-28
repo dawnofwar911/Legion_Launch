@@ -272,7 +272,7 @@ public class EpicLibraryService
 
             if (File.Exists(tokenPath))
             {
-                var json = await File.ReadAllTextAsync(tokenPath);
+                var json = await SecureTokenStore.ReadAllTextAsync(tokenPath);
                 return JsonSerializer.Deserialize<EpicTokens>(json);
             }
         }
