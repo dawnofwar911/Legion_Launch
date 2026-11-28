@@ -32,6 +32,11 @@ One command builds Release and installs to `C:\Program Files\LegionDeck`. It ask
 
 Installing under Program Files is also what lets the GoTweaks helper trust LegionDeck, with no registry entry needed. Every push to `main` and every PR is built on GitHub Actions (Windows), and the ready-to-copy build is attached to the run as `LegionDeck-win-x64`.
 
+## Boot straight into LegionDeck
+- **Settings > Start LegionDeck when I sign in** adds a per-user start-up entry. LegionDeck runs without admin rights, so there's no UAC prompt.
+- It opens full screen by default (F11 or Settings toggles it). Controller: LB/RB switch tabs, LT/RT page, A select, B back, Menu focuses the tabs, View opens quick settings.
+- **Xbox mode home app:** Windows only lists OEM-approved apps there. Until LegionDeck is packaged for it, use [OmniConsole](https://github.com/8bit2qubit/OmniConsole): add `C:\Program Files\LegionDeck\LegionDeck.GUI.exe` as a custom platform and pick it as the platform to launch.
+
 ## CLI
 ```powershell
 & "C:\Program Files\LegionDeck\LegionDeck.CLI.exe" gotweaks-status       # live mode/TDP/fan from GoTweaks

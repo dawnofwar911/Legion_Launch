@@ -53,7 +53,7 @@
                         <ComboBoxItem Content="Balanced" Tag="2" />
                         <ComboBoxItem Content="Quiet" Tag="1" />
                     </ComboBox>
-                    <TextBlock Text="Automatic switching requires Admin rights." FontSize="12" Opacity="0.5" />
+                    <TextBlock Text="Only used when GoTweaks isn't running. With GoTweaks, its per-game profile applies instead." FontSize="12" Opacity="0.5" />
                 </StackPanel>
 
                 <TextBlock x:Name="GameDescription" FontSize="16" TextWrapping="Wrap" />

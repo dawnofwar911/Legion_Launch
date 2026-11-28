@@ -18,6 +18,7 @@ public class AppConfig
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, GameProfile> GameProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public int DefaultPowerMode { get; set; } = 2;
+    public bool StartFullscreen { get; set; } = true;
 }
 
 public class ConfigService
@@ -84,6 +85,12 @@ public class ConfigService
             return plain;
         }
         catch { return null; }
+    }
+
+    public bool StartFullscreen
+    {
+        get => _config.StartFullscreen;
+        set { _config.StartFullscreen = value; SaveConfig(); }
     }
 
     public GameProfile GetProfile(string gameId)

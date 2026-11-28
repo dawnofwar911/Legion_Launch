@@ -8,7 +8,7 @@ namespace LegionDeck.GUI
     public partial class App : Application
     {
         public static LegionDeck.Core.Services.ConfigService Config { get; private set; }
-        private Window? window;
+        private static Window? window;
         private LegionDeck.Core.Services.GameProcessMonitor? _processMonitor;
         private LegionDeck.Core.Services.GameDetectionService? _gameDetectionService;
 
@@ -107,6 +107,25 @@ namespace LegionDeck.GUI
             }
 
             window.Activate();
+
+            // Console-style: borderless full screen by default (Settings > Full screen, or F11).
+            if (Config.StartFullscreen) SetFullscreen(true);
+        }
+
+        public static Window? MainWindow => window;
+
+        public static bool IsFullscreen =>
+            window?.AppWindow?.Presenter?.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen;
+
+        public static void SetFullscreen(bool on)
+        {
+            try
+            {
+                window?.AppWindow?.SetPresenter(on
+                    ? Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen
+                    : Microsoft.UI.Windowing.AppWindowPresenterKind.Default);
+            }
+            catch { /* presenter change is cosmetic; never crash start-up */ }
         }
 
         /// <summary>

@@ -16,6 +16,12 @@
                 <InfoBar x:Name="FeedbackInfoBar" IsOpen="False" Margin="0,0,0,10" />
 
                 <StackPanel Spacing="8">
+                    <TextBlock Text="Display and start-up" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <ToggleSwitch x:Name="FullscreenToggle" Header="Full screen (F11)" Toggled="FullscreenToggle_Toggled" UseSystemFocusVisuals="True" />
+                    <ToggleSwitch x:Name="AutostartToggle" Header="Start LegionDeck when I sign in to Windows" Toggled="AutostartToggle_Toggled" UseSystemFocusVisuals="True" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
                     <TextBlock Text="IsThereAnyDeal (ITAD) API Key" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <PasswordBox x:Name="ItadKeyBox" PlaceholderText="Enter ITAD Key" Width="400" HorizontalAlignment="Left" PasswordRevealMode="Hidden" UseSystemFocusVisuals="True" />
                 </StackPanel>
