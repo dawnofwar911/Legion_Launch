@@ -73,6 +73,32 @@ public static class SecureTokenStore
         return text;
     }
 
+    /// <summary>
+    /// Encrypts any plaintext files left in AuthTokens (e.g. Xbox/Ubisoft files that are only
+    /// read occasionally), so nothing sits unencrypted until its store happens to refresh.
+    /// Returns the number of files encrypted. Safe to call every start-up.
+    /// </summary>
+    public static int MigrateAll()
+    {
+        int count = 0;
+        try
+        {
+            if (!Directory.Exists(AuthTokensFolder)) return 0;
+            foreach (var file in Directory.GetFiles(AuthTokensFolder))
+            {
+                try
+                {
+                    var stored = File.ReadAllText(file);
+                    var (text, legacy) = Unprotect(stored);
+                    if (legacy && stored.Length > 0) { TryMigrate(file, text); count++; }
+                }
+                catch { /* skip unreadable or locked files */ }
+            }
+        }
+        catch { }
+        return count;
+    }
+
     private static void TryMigrate(string path, string plaintext)
     {
         try { File.WriteAllText(path, Protect(plaintext)); }
