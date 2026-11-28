@@ -35,11 +35,12 @@ public class EaDataService
     {
         var results = new List<EaOffer>();
         var token = await GetAuthTokenAsync();
-        if (string.IsNullOrEmpty(token)) return results;
+        if (string.IsNullOrEmpty(token)) { Log("[Juno] No EA token saved. Sign in via Settings > Login to EA."); return results; }
 
         string? nextCursor = "0"; 
         int limit = 40; 
         int safetyCounter = 0;
+        bool refreshedOnce = false;
 
         Log("[Juno] Starting Exhaustive Paginated Scan...");
 
@@ -66,10 +67,21 @@ public class EaDataService
                 var response = await _httpClient.SendAsync(request);
                 var json = await response.Content.ReadAsStringAsync();
 
-                if (json.Contains("UNAUTHENTICATED")) {
-                    Log("[Juno] Token expired during scan. Refreshing...");
+                // An expired token can come back as HTTP 401/403 with an empty or non-JSON body,
+                // which used to hit the JSON parse, get swallowed, and report "0 games" silently.
+                bool authFailed = response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden
+                                  || json.Contains("UNAUTHENTICATED") || json.Contains("UNAUTHORIZED");
+                if (authFailed) {
+                    if (refreshedOnce) { Log("[Juno] Still unauthorised after refresh. EA needs signing in again (Settings > Login to EA)."); break; }
+                    Log($"[Juno] Token rejected (HTTP {(int)response.StatusCode}). Refreshing...");
+                    refreshedOnce = true;
                     var authService = new EaAuthService();
-                    if (await authService.RefreshTokenAsync()) { token = await GetAuthTokenAsync(); continue; }
+                    if (await authService.RefreshTokenAsync()) { token = await GetAuthTokenAsync(); safetyCounter--; continue; }
+                    Log("[Juno] Token refresh failed. EA needs signing in again (Settings > Login to EA).");
+                    break;
+                }
+                if (!response.IsSuccessStatusCode || !json.TrimStart().StartsWith("{")) {
+                    Log($"[Juno] Unexpected response (HTTP {(int)response.StatusCode}): {Truncate(json, 300)}");
                     break;
                 }
 
@@ -98,13 +110,20 @@ public class EaDataService
                     else 
                         nextCursor = receivedNext;
                 }
-                else nextCursor = null;
-            } catch { nextCursor = null; }
+                else
+                {
+                    // e.g. GraphQL "PersistedQueryNotFound" when EA changes the query hash.
+                    Log($"[Juno] No ownedGameProducts in response: {Truncate(json, 300)}");
+                    nextCursor = null;
+                }
+            } catch (Exception ex) { Log($"[Juno] Request failed: {ex.Message}"); nextCursor = null; }
         }
 
         Log($"[Juno] Exhaustive Scan Complete. Final count: {results.Count}");
         return results;
     }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s.Substring(0, max) + "...";
 
     public async Task<EaOffer?> ResolveOfferAsync(string slug)
     {
