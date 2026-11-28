@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
@@ -27,7 +28,8 @@ public sealed class GoTweaksService : IDisposable
     public static GoTweaksService Instance { get; } = new();
 
     private readonly GoTweaksClient _client = new();
-    private readonly object _pathLock = new();
+    // Serialises read-modify-write of the game list (several exes can register at once).
+    private readonly SemaphoreSlim _pathLock = new(1, 1);
 
     public bool IsAvailable => _client.IsConnected;
     public GoTweaksClient Client => _client;
@@ -78,35 +80,47 @@ public sealed class GoTweaksService : IDisposable
     {
         if (string.IsNullOrWhiteSpace(exePath) || !await EnsureConnectedAsync()) return false;
 
-        var current = await _client.BatchGetAsync(new[] { GoTweaksFunction.ProfileCustomGamePath });
-        var existing = Str(current, GoTweaksFunction.ProfileCustomGamePath) ?? "";
-        List<string> paths;
-        lock (_pathLock)
+        await _pathLock.WaitAsync();
+        try
         {
-            paths = existing.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+            var paths = (await ReadGameListAsync())?.ToList();
+            if (paths == null) return false; // couldn't read: don't overwrite the list blind
             if (paths.Any(p => p.Equals(exePath, StringComparison.OrdinalIgnoreCase))) return true;
             paths.Add(exePath);
+            return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', paths));
         }
-        return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', paths));
+        finally { _pathLock.Release(); }
+    }
+
+    private async Task<IReadOnlyList<string>?> ReadGameListAsync()
+    {
+        var current = await _client.BatchGetAsync(new[] { GoTweaksFunction.ProfileCustomGamePath });
+        if (!current.TryGetValue(GoTweaksFunction.ProfileCustomGamePath, out _)) return null;
+        var existing = Str(current, GoTweaksFunction.ProfileCustomGamePath) ?? "";
+        return existing.Split('|', StringSplitOptions.RemoveEmptyEntries);
     }
 
     /// <summary>Exes currently on GoTweaks' "always treat as a game" list.</summary>
     public async Task<IReadOnlyList<string>?> GetRegisteredGameExecutablesAsync()
     {
         if (!await EnsureConnectedAsync()) return null;
-        var current = await _client.BatchGetAsync(new[] { GoTweaksFunction.ProfileCustomGamePath });
-        var existing = Str(current, GoTweaksFunction.ProfileCustomGamePath) ?? "";
-        return existing.Split('|', StringSplitOptions.RemoveEmptyEntries);
+        return await ReadGameListAsync();
     }
 
     /// <summary>Removes an exe from GoTweaks' game list. True if it was removed or wasn't there.</summary>
     public async Task<bool> UnregisterGameExecutableAsync(string exePath)
     {
-        var paths = (await GetRegisteredGameExecutablesAsync())?.ToList();
-        if (paths == null) return false;
-        var kept = paths.Where(p => !p.Equals(exePath, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (kept.Count == paths.Count) return true;
-        return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', kept));
+        if (!await EnsureConnectedAsync()) return false;
+        await _pathLock.WaitAsync();
+        try
+        {
+            var paths = (await ReadGameListAsync())?.ToList();
+            if (paths == null) return false;
+            var kept = paths.Where(p => !p.Equals(exePath, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (kept.Count == paths.Count) return true;
+            return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', kept));
+        }
+        finally { _pathLock.Release(); }
     }
 
     private static int? Int(Dictionary<GoTweaksFunction, JsonElement> v, GoTweaksFunction f)
