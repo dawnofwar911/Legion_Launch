@@ -8,12 +8,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid PreviewKeyDown="Grid_PreviewKeyDown" XYFocusKeyboardNavigation="Enabled" IsTabStop="True">
+    <Grid PreviewKeyDown="Grid_PreviewKeyDown" XYFocusKeyboardNavigation="Enabled" IsTabStop="True" RowDefinitions="*,Auto">
+        <!-- Console-style tabs across the top; LB/RB switch between them. -->
         <NavigationView x:Name="NavView"
-                        PaneDisplayMode="Left"
+                        PaneDisplayMode="Top"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
-                        Header="LegionDeck"
                         Loaded="NavView_Loaded"
                         SelectionChanged="NavView_SelectionChanged"
                         XYFocusKeyboardNavigation="Enabled"
@@ -31,5 +31,25 @@
 
             <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" IsTabStop="False" />
         </NavigationView>
+
+        <!-- Controller hints, always visible like a console shell. -->
+        <Border Grid.Row="1" Padding="20,8" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="28" HorizontalAlignment="Right">
+                <StackPanel.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="15" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Setter Property="Opacity" Value="0.85" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Text="LB / RB  Switch tab" />
+                <TextBlock Text="LT / RT  Page" />
+                <TextBlock Text="Ⓐ  Select" />
+                <TextBlock Text="Ⓑ  Back" />
+                <TextBlock Text="☰  Tabs" />
+                <TextBlock Text="⧉  Quick settings" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Page>

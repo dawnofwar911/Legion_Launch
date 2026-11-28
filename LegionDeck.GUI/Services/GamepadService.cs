@@ -11,7 +11,7 @@ public class GamepadService
 {
     public static GamepadService Instance { get; private set; }
 
-    public enum GamepadButton { Up, Down, Left, Right, A, B, X, Y, Menu, View }
+    public enum GamepadButton { Up, Down, Left, Right, A, B, X, Y, Menu, View, LeftShoulder, RightShoulder, LeftTrigger, RightTrigger }
     public event EventHandler<GamepadButton>? ButtonDown;
 
     private DispatcherQueueTimer _timer;
@@ -122,8 +122,21 @@ public class GamepadService
             CheckButton(buttons, GamepadButtons.Y, GamepadButton.Y);
             CheckButton(buttons, GamepadButtons.Menu, GamepadButton.Menu);
             CheckButton(buttons, GamepadButtons.View, GamepadButton.View);
+            CheckButton(buttons, GamepadButtons.LeftShoulder, GamepadButton.LeftShoulder);
+            CheckButton(buttons, GamepadButtons.RightShoulder, GamepadButton.RightShoulder);
+            CheckTrigger("LT", reading.LeftTrigger, GamepadButton.LeftTrigger);
+            CheckTrigger("RT", reading.RightTrigger, GamepadButton.RightTrigger);
         }
         catch { }
+    }
+
+    // Triggers are analogue: fire once when pressed past halfway.
+    private void CheckTrigger(string key, double value, GamepadButton button)
+    {
+        bool pressed = value > 0.5;
+        _stickState.TryGetValue(key, out var was);
+        if (pressed && !was) ButtonDown?.Invoke(this, button);
+        _stickState[key] = pressed;
     }
 
     private void CheckStick(double x, double y)

@@ -8,7 +8,8 @@ namespace LegionDeck.GUI.Views;
 
 public sealed partial class SettingsPage : Page
 {
-    private readonly ConfigService _configService = new();
+    // Share the app-wide config so saving keys here never overwrites other settings (and vice versa).
+    private readonly ConfigService _configService = App.Config;
     private readonly SteamAuthService _steamAuth = new();
     private readonly XboxAuthService _xboxAuth = new();
     private readonly UbisoftAuthService _ubisoftAuth = new();
@@ -16,15 +17,14 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         this.InitializeComponent();
-        _configService = new ConfigService();
         _ubisoftAuth = new UbisoftAuthService(_configService);
         LoadSettings();
     }
 
     private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
     {
-        // Force focus to first input
-        ItadKeyBox.Focus(FocusState.Programmatic);
+        // Start on the first control a controller user is likely to want.
+        FullscreenToggle.Focus(FocusState.Programmatic);
     }
 
     private void Grid_GettingFocus(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
@@ -32,7 +32,7 @@ public sealed partial class SettingsPage : Page
         // Redirect focus from the root grid to the first input
         if (args.NewFocusedElement == sender)
         {
-            args.TrySetNewFocusedElement(ItadKeyBox);
+            args.TrySetNewFocusedElement(FullscreenToggle);
             args.Handled = true;
         }
     }
@@ -52,8 +52,49 @@ public sealed partial class SettingsPage : Page
         // Since MainPage handles it, we don't need to do anything here unless we want to block it.
     }
 
+    private bool _loadingToggles;
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    private void LoadToggles()
+    {
+        _loadingToggles = true;
+        FullscreenToggle.IsOn = App.Config.StartFullscreen;
+        using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))
+            AutostartToggle.IsOn = key?.GetValue("LegionDeck") != null;
+        _loadingToggles = false;
+    }
+
+    private void FullscreenToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingToggles) return;
+        App.Config.StartFullscreen = FullscreenToggle.IsOn;
+        App.SetFullscreen(FullscreenToggle.IsOn);
+    }
+
+    // Per-user Run entry; works now that LegionDeck no longer needs admin (no UAC at sign-in).
+    private void AutostartToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingToggles) return;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
+            if (AutostartToggle.IsOn)
+                key.SetValue("LegionDeck", $"\"{Environment.ProcessPath}\"");
+            else
+                key.DeleteValue("LegionDeck", throwOnMissingValue: false);
+        }
+        catch (Exception ex)
+        {
+            FeedbackInfoBar.Title = "Couldn't change start-up";
+            FeedbackInfoBar.Message = ex.Message;
+            FeedbackInfoBar.Severity = InfoBarSeverity.Error;
+            FeedbackInfoBar.IsOpen = true;
+        }
+    }
+
     private void LoadSettings()
     {
+        LoadToggles();
         ItadKeyBox.Password = _configService.GetApiKey("ITAD") ?? string.Empty;
         SgdbKeyBox.Password = _configService.GetApiKey("SGDB") ?? string.Empty;
         SteamApiKeyBox.Password = _configService.GetApiKey("STEAM") ?? string.Empty;

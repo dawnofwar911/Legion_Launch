@@ -140,6 +140,18 @@ public sealed partial class MainPage : Page
                             }
                         }
                         break;
+                    case Services.GamepadService.GamepadButton.LeftShoulder:
+                        SwitchTab(-1);
+                        break;
+                    case Services.GamepadService.GamepadButton.RightShoulder:
+                        SwitchTab(+1);
+                        break;
+                    case Services.GamepadService.GamepadButton.LeftTrigger:
+                        PageScroll(-1);
+                        break;
+                    case Services.GamepadService.GamepadButton.RightTrigger:
+                        PageScroll(+1);
+                        break;
                     case Services.GamepadService.GamepadButton.B:
                         if (ContentFrame.CanGoBack) ContentFrame.GoBack();
                         else 
@@ -214,8 +226,47 @@ public sealed partial class MainPage : Page
         }
     }
 
+    // LB/RB: move between the top tabs (Library, Wishlist, Subscriptions, Settings), wrapping round.
+    private void SwitchTab(int delta)
+    {
+        var items = NavView.MenuItems.OfType<NavigationViewItem>()
+            .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>()).ToList();
+        if (items.Count == 0) return;
+        int current = items.IndexOf(NavView.SelectedItem as NavigationViewItem);
+        int next = ((current < 0 ? 0 : current + delta) % items.Count + items.Count) % items.Count;
+        NavView.SelectedItem = items[next];
+    }
+
+    // LT/RT: scroll the current page by roughly one screen.
+    private void PageScroll(int direction)
+    {
+        var sv = FindDescendant<ScrollViewer>(ContentFrame.Content as DependencyObject);
+        if (sv == null) return;
+        sv.ChangeView(null, Math.Max(0, sv.VerticalOffset + direction * sv.ViewportHeight * 0.9), null);
+    }
+
+    private static T? FindDescendant<T>(DependencyObject? root) where T : DependencyObject
+    {
+        if (root == null) return null;
+        int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match) return match;
+            var deeper = FindDescendant<T>(child);
+            if (deeper != null) return deeper;
+        }
+        return null;
+    }
+
     private void Grid_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
+        if (e.Key == Windows.System.VirtualKey.F11)
+        {
+            App.SetFullscreen(!App.IsFullscreen);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Windows.System.VirtualKey.GamepadB || e.Key == Windows.System.VirtualKey.Escape)
         {
             if (ContentFrame.CanGoBack) { ContentFrame.GoBack(); e.Handled = true; } 
