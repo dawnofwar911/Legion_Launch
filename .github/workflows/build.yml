@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build solution (x64)
+        run: dotnet build LegionDeck.sln -c Release -p:Platform=x64
+
+      - name: Publish GUI and CLI
+        shell: pwsh
+        run: |
+          $common = @('-c','Release','-r','win-x64','--self-contained','true','-p:PublishTrimmed=false','--nologo')
+          dotnet publish LegionDeck.GUI/LegionDeck.GUI.csproj @common -p:Platform=x64 -o artifacts/gui
+          dotnet publish LegionDeck.CLI/LegionDeck.CLI.csproj @common -o artifacts/cli
+          New-Item -ItemType Directory -Force artifacts/LegionDeck | Out-Null
+          robocopy artifacts/gui artifacts/LegionDeck /E /NFL /NDL /NJH /NJS /NP
+          robocopy artifacts/cli artifacts/LegionDeck /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -lt 8) { exit 0 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LegionDeck-win-x64
+          path: artifacts/LegionDeck
