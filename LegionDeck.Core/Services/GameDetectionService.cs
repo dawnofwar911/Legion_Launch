@@ -50,6 +50,15 @@ public class GameDetectionService
             {
                 var sources = new[] { "Steam", "Xbox", "Ubisoft", "EA", "Epic", "Battle.net" };
                 var all = new List<LocalLibraryService.InstalledGame>();
+                // Installed games first: the store caches are owned-game lists and often have no
+                // install path (or miss the game entirely), so a launched game's exe never matched.
+                try
+                {
+                    var installed = await new LocalLibraryService().GetInstalledGamesAsync();
+                    all.AddRange(installed.Where(g => !string.IsNullOrEmpty(g.InstallPath)));
+                    Log($"GameDetectionService: {all.Count} installed games with install folders.");
+                }
+                catch (Exception ex) { Log($"GameDetectionService: installed-games scan failed: {ex.Message}"); }
                 foreach (var source in sources)
                 {
                     all.AddRange(await _cacheService.LoadLibraryAsync(source));
