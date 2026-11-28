@@ -244,11 +244,47 @@ public class EaLoginForm : Form
         }
     }
 
+    private const string TokenUrl = "https://accounts.ea.com/connect/auth?client_id=ORIGIN_JS_SDK&response_type=token&redirect_uri=nucleus:rest&prompt=none&release_type=prod";
+    private bool _tokenRequested = false;
+
+    // The token endpoint answers with JSON in the page body: {"access_token":"...","expires_in":...}
+    private async Task<bool> TryReadTokenFromPageAsync()
+    {
+        try
+        {
+            var raw = await _webView.CoreWebView2.ExecuteScriptAsync("document.body ? document.body.innerText : ''");
+            var text = JsonSerializer.Deserialize<string>(raw) ?? "";
+            if (!text.TrimStart().StartsWith("{")) return false;
+            using var doc = JsonDocument.Parse(text);
+            if (doc.RootElement.TryGetProperty("access_token", out var at) && at.GetString() is string token && token.Length > 0)
+            {
+                var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
+                Directory.CreateDirectory(authTokensPath);
+                SecureTokenStore.WriteAllText(Path.Combine(authTokensPath, "ea_token.txt"), token);
+                _tokenCaptured = true;
+                Log("[SUCCESS] Got Juno token from accounts.ea.com.");
+                return true;
+            }
+            var err = doc.RootElement.TryGetProperty("error", out var e) ? e.ToString() : text.Substring(0, Math.Min(200, text.Length));
+            Log($"Token request refused: {err}");
+        }
+        catch (Exception ex) { Log($"Token read failed: {ex.Message}"); }
+        return false;
+    }
+
     private async Task CheckForLogin()
     {
         try 
         {
             var currentUrl = _webView.Source.ToString().ToLowerInvariant();
+
+            if (currentUrl.StartsWith("https://accounts.ea.com/connect/auth") && currentUrl.Contains("response_type=token"))
+            {
+                if (await TryReadTokenFromPageAsync())
+                    currentUrl = "https://www.ea.com/"; // fall through to save cookies and close
+                else
+                    return;
+            }
             
             // Basic check: if we are redirected back to ea.com and have a 'remid' or 'sid', we are likely logged in.
             if (currentUrl.Contains("ea.com") && !currentUrl.Contains("connect/auth") && !currentUrl.Contains("login"))
@@ -280,9 +316,13 @@ public class EaLoginForm : Form
                         _tcs.TrySetResult("EALoggedIn");
                         this.Close();
                     }
-                    else 
+                    else if (!_tokenRequested)
                     {
-                        Log("Cookies present, but waiting for Juno GraphQL call to capture bearer token...");
+                        // ea.com no longer makes a Bearer GraphQL call we can sniff on the deals page.
+                        // Ask EA's accounts service for a token directly with the signed-in session.
+                        _tokenRequested = true;
+                        Log("Signed in. Requesting Juno token from accounts.ea.com...");
+                        _webView.CoreWebView2.Navigate(TokenUrl);
                     }
                 }
             }
