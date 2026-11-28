@@ -43,6 +43,7 @@
                         </Button.Resources>
                     </Button>
                     <Button x:Name="StoreButton" Content="Open in Store" Width="150" Height="45" Click="StoreButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
+                    <Button x:Name="HideButton" Content="Hide from library" Width="170" Height="45" Click="HideButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
                     <Button Content="Back" Width="150" Height="45" Click="BackButton_Click" UseSystemFocusVisuals="True" />
                 </StackPanel>
 

@@ -38,6 +38,7 @@ public sealed partial class GameDetailsPage : Page
 
         if (_gameViewModel is LibraryGameViewModel libraryVM)
         {
+            HideButton.Visibility = Visibility.Visible;
             GameTitle.Text = libraryVM.Name;
             GameSource.Text = libraryVM.Source;
             SetBadgeColor(libraryVM.Source);
@@ -245,6 +246,18 @@ public sealed partial class GameDetailsPage : Page
         {
             var uri = $"steam://store/{wishlistVM.AppId}";
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+    }
+
+    /// <summary>Set when the user hides a game here; the library removes it on return.</summary>
+    public static string? HiddenGameId { get; set; }
+
+    private void HideButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_gameViewModel is LibraryGameViewModel vm)
+        {
+            HiddenGameId = vm.GameData.Id;
+            if (this.Frame.CanGoBack) this.Frame.GoBack();
         }
     }
 

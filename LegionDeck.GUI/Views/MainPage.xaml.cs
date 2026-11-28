@@ -108,7 +108,8 @@ public sealed partial class MainPage : Page
                             _ => Microsoft.UI.Xaml.Input.FocusNavigationDirection.Right
                         };
                         
-                        Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = this.XamlRoot.Content });
+                        // Inside a dialog, flyout or dropdown, move focus within it, not the page behind.
+                        Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = GetFocusSearchRoot() });
                         break;
                     case Services.GamepadService.GamepadButton.A:
                         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
@@ -140,10 +141,16 @@ public sealed partial class MainPage : Page
                             }
                         }
                         break;
+                    case Services.GamepadService.GamepadButton.Y:
+                        if (!HasOpenPopup() && ContentFrame.Content is LibraryPage searchPage)
+                            _ = searchPage.OpenSearchKeyboardAsync();
+                        break;
                     case Services.GamepadService.GamepadButton.LeftShoulder:
+                        if (HasOpenPopup()) break;
                         SwitchTab(-1);
                         break;
                     case Services.GamepadService.GamepadButton.RightShoulder:
+                        if (HasOpenPopup()) break;
                         SwitchTab(+1);
                         break;
                     case Services.GamepadService.GamepadButton.LeftTrigger:
@@ -153,6 +160,7 @@ public sealed partial class MainPage : Page
                         PageScroll(+1);
                         break;
                     case Services.GamepadService.GamepadButton.B:
+                        if (CloseTopPopup()) break;
                         if (ContentFrame.CanGoBack) ContentFrame.GoBack();
                         else 
                         {
@@ -224,6 +232,28 @@ public sealed partial class MainPage : Page
                 case "Settings": ContentFrame.Navigate(typeof(SettingsPage)); break;
             }
         }
+    }
+
+    private bool HasOpenPopup() =>
+        Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count > 0;
+
+    private UIElement GetFocusSearchRoot()
+    {
+        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
+        return popups.Count > 0 && popups[^1].Child is UIElement child ? child : this.XamlRoot.Content;
+    }
+
+    // B closes the top dialog, flyout or dropdown before it navigates back.
+    private bool CloseTopPopup()
+    {
+        if (Controls.ControllerKeyboard.Current is ContentDialog kb) { kb.Hide(); return true; }
+        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
+        if (popups.Count == 0) return false;
+        var top = popups[^1];
+        var dialog = FindDescendant<ContentDialog>(top.Child) ?? top.Child as ContentDialog;
+        if (dialog != null) dialog.Hide();
+        else top.IsOpen = false;
+        return true;
     }
 
     // LB/RB: move between the top tabs (Library, Wishlist, Subscriptions, Settings), wrapping round.
