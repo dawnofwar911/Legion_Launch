@@ -50,7 +50,6 @@
                 <TextBlock Text="Ⓧ  Quick play" />
                 <TextBlock Text="Ⓨ  Search" />
                 <TextBlock Text="☰  Menu / Quit" />
-                <TextBlock Text="⧉  Quick settings" />
             </StackPanel>
         </Border>
     </Grid>

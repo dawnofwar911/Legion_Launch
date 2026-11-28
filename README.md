@@ -34,7 +34,7 @@ Installing under Program Files is also what lets the GoTweaks helper trust Legio
 
 ## Boot straight into LegionDeck
 - **Settings > Start LegionDeck when I sign in** adds a per-user start-up entry. LegionDeck runs without admin rights, so there's no UAC prompt.
-- It opens full screen by default (F11 or Settings toggles it). Controller: LB/RB switch tabs, LT/RT page, A select, B back, Menu focuses the tabs, View opens quick settings.
+- It opens full screen by default (F11 or Settings toggles it). Controller: LB/RB switch tabs, LT/RT page, A select, B back, Y search, X quick play, Menu opens the system menu (desktop, full screen, quit). Power, TDP and display settings live in the GoTweaks Game Bar widget.
 - **Xbox mode home app:** Windows only lists OEM-approved apps there. Until LegionDeck is packaged for it, use [OmniConsole](https://github.com/8bit2qubit/OmniConsole): add `C:\Program Files\LegionDeck\LegionDeck.GUI.exe` as a custom platform and pick it as the platform to launch.
 
 ## CLI
