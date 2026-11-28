@@ -29,6 +29,19 @@ namespace LegionDeck.GUI
             Log($"Unhandled Exception: {e.Message}\n{e.Exception}");
         }
 
+        // startup.log is appended to by every service and grew past 4 MB. Keep one previous copy.
+        private static void RotateLogIfLarge()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
+                var info = new System.IO.FileInfo(path);
+                if (info.Exists && info.Length > 2 * 1024 * 1024)
+                    System.IO.File.Move(path, path + ".1", overwrite: true);
+            }
+            catch { /* never block start-up on logging */ }
+        }
+
         private void Log(string message)
         {
             try
@@ -47,6 +60,7 @@ namespace LegionDeck.GUI
         /// </summary>
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
+            RotateLogIfLarge();
             Log("OnLaunched started");
             
             var cache = new LegionDeck.Core.Services.LibraryCacheService();

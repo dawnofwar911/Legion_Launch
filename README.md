@@ -20,15 +20,29 @@ Requires Windows 11, the .NET 8 SDK and the WebView2 runtime.
 
 ```powershell
 dotnet build LegionDeck.sln -p:Platform=x64
-.\LegionDeck.GUI\bin\x64\Debug\net8.0-windows10.0.19041.0\LegionDeck.GUI.exe
 ```
 
-Run from the Debug folder for day-to-day testing; Smart App Control often blocks unsigned `publish` builds.
+## Install / update on the device
+One command builds Release and installs to `C:\Program Files\LegionDeck`. It asks for admin once, closes any running copy, adds a Start menu shortcut and prints the installed version:
+
+```powershell
+.\scripts\deploy.ps1 -Pull -Run   # pull main, build, install, launch
+.\scripts\deploy.ps1              # install what you have checked out
+```
+
+Installing under Program Files is also what lets the GoTweaks helper trust LegionDeck, with no registry entry needed. Every push to `main` and every PR is built on GitHub Actions (Windows), and the ready-to-copy build is attached to the run as `LegionDeck-win-x64`.
+
+## CLI
+```powershell
+& "C:\Program Files\LegionDeck\LegionDeck.CLI.exe" gotweaks-status       # live mode/TDP/fan from GoTweaks
+& "C:\Program Files\LegionDeck\LegionDeck.CLI.exe" gotweaks-games        # GoTweaks' "always a game" list
+& "C:\Program Files\LegionDeck\LegionDeck.CLI.exe" gotweaks-unregister <full exe path>
+```
 
 ## Sign-in and stored data
-Each store is signed into once through an embedded WebView2 window. Session tokens and cookies are kept in `%LOCALAPPDATA%\LegionDeck\AuthTokens`, **encrypted with Windows DPAPI** for the current Windows user. Files from older builds are encrypted automatically the first time they are read, so you don't need to sign in again after upgrading.
+Each store is signed into once through an embedded WebView2 window. Session tokens and cookies are kept in `%LOCALAPPDATA%\LegionDeck\AuthTokens`, **encrypted with Windows DPAPI** for the current Windows user. Files from older builds are encrypted automatically at start-up, so upgrading doesn't sign you out.
 
-Logs: `%LOCALAPPDATA%\LegionDeck\startup.log`.
+Logs: `%LOCALAPPDATA%\LegionDeck\startup.log` (rotated to `startup.log.1` past 2 MB). Set `LEGIONDECK_VERBOSE=1` to also log every process start/stop.
 
 ## Roadmap
 See [GEMINI.md](GEMINI.md).

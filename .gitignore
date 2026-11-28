@@ -1,46 +1,39 @@
-.gemini/
-gha-creds-*.json
-debug_steam_response.html
-build.log
-PlayniteExtensions_Official_Temp/
-
-# .NET
+# Build output
 bin/
 obj/
-*.user
-*.userosscache
-*.sln.docstates
-
-# Visual Studio
-.vs/
+artifacts/
 [Dd]ebug/
 [Rr]elease/
 x64/
 x86/
 ARM/
 ARM64/
-*.suo
+
+# IDEs and tools
+.vs/
+.vscode/
+.gemini/
 *.user
 *.userosscache
-*.sln.docstates
 *.userprefs
+*.suo
+*.sln.docstates
+gha-creds-*.json
 
-# VS Code
-.vscode/
-
-# Node.js (for NexusHub)
-node_modules/
-dist/
-dist-electron/
-
-# Ignored Projects/Folders
-NexusHub/
-PlayniteExtensions_Temp/
-
-# Temporary Files
-.tmp/
-# Local debug dumps (may contain account data)
+# Logs and local debug dumps (may contain account data)
+*.log
+build.log
+debug_steam_response.html
 ea_debug.html
 wmi_dump.txt
 *_debug.html
 *.dump.txt
+.tmp/
+
+# Unrelated local folders
+NexusHub/
+PlayniteExtensions_Temp/
+PlayniteExtensions_Official_Temp/
+node_modules/
+dist/
+dist-electron/

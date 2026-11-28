@@ -21,6 +21,11 @@ public class GameProcessMonitor : IDisposable
 
     private static readonly object _logLock = new();
 
+    // Every process start/stop on the system used to be logged (4 MB+ of startup.log, mostly
+    // git.exe). Only log them when LEGIONDECK_VERBOSE=1; game matches are logged by
+    // GameDetectionService either way.
+    private static readonly bool _verbose = Environment.GetEnvironmentVariable("LEGIONDECK_VERBOSE") == "1";
+
     public GameProcessMonitor()
     {
     }
@@ -41,7 +46,7 @@ public class GameProcessMonitor : IDisposable
                 int processId = Convert.ToInt32(e.NewEvent.Properties["ProcessID"].Value);
                 string? executablePath = GetProcessPath(processId);
                 
-                Log($"[WMI] Process Started: {processName} (PID: {processId}, Path: {executablePath ?? "Unknown"})");
+                if (_verbose) Log($"[WMI] Process Started: {processName} (PID: {processId}, Path: {executablePath ?? "Unknown"})");
                 ProcessStarted?.Invoke(processName, processId, executablePath);
             };
 
@@ -51,7 +56,7 @@ public class GameProcessMonitor : IDisposable
             {
                 string processName = e.NewEvent.Properties["ProcessName"].Value.ToString() ?? "Unknown";
                 int processId = Convert.ToInt32(e.NewEvent.Properties["ProcessID"].Value);
-                Log($"[WMI] Process Stopped: {processName} (PID: {processId})");
+                if (_verbose) Log($"[WMI] Process Stopped: {processName} (PID: {processId})");
                 ProcessStopped?.Invoke(processName, processId);
             };
 
@@ -95,7 +100,7 @@ public class GameProcessMonitor : IDisposable
                     string? path = null;
                     try { path = p.MainModule?.FileName; } catch { }
                     
-                    Log($"[Poll] Process Started: {name} (PID: {id}, Path: {path ?? "Unknown"})");
+                    if (_verbose) Log($"[Poll] Process Started: {name} (PID: {id}, Path: {path ?? "Unknown"})");
                     ProcessStarted?.Invoke(name, id, path);
                 }
             }
@@ -105,7 +110,7 @@ public class GameProcessMonitor : IDisposable
             {
                 if (!currentIds.Contains(id))
                 {
-                    Log($"[Poll] Process Stopped (PID: {id})");
+                    if (_verbose) Log($"[Poll] Process Stopped (PID: {id})");
                     ProcessStopped?.Invoke("Unknown", id);
                 }
             }

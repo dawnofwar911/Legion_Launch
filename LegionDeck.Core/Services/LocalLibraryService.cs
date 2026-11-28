@@ -37,6 +37,8 @@ public class LocalLibraryService
         public string? BackgroundImage { get; set; }
         public bool IsInstalled { get; set; } = true;
         public string? MainExecutable { get; set; }
+
+        public InstalledGame Clone() => (InstalledGame)MemberwiseClone();
     }
 
     public async Task LaunchGameAsync(InstalledGame game)
@@ -87,7 +89,28 @@ public class LocalLibraryService
         }
     }
 
-    public async Task<List<InstalledGame>> GetInstalledGamesAsync()
+    // Start-up asks for the installed list three times at once (library page, background sync,
+    // game detection). Share one scan for a short window instead of hitting disk/registry 3x.
+    private static readonly object _scanLock = new();
+    private static Task<List<InstalledGame>>? _sharedScan;
+    private static DateTime _sharedScanStarted;
+
+    public Task<List<InstalledGame>> GetInstalledGamesAsync()
+    {
+        lock (_scanLock)
+        {
+            if (_sharedScan == null || (DateTime.UtcNow - _sharedScanStarted) > TimeSpan.FromSeconds(15) || _sharedScan.IsFaulted)
+            {
+                _sharedScanStarted = DateTime.UtcNow;
+                _sharedScan = ScanInstalledGamesAsync();
+            }
+            var scan = _sharedScan;
+            // Callers mutate the returned list/items, so give each one its own list.
+            return scan.ContinueWith(t => t.Result.Select(g => g.Clone()).ToList(), TaskContinuationOptions.ExecuteSynchronously);
+        }
+    }
+
+    private async Task<List<InstalledGame>> ScanInstalledGamesAsync()
     {
         return await Task.Run(() => GetInstalledGames());
     }
