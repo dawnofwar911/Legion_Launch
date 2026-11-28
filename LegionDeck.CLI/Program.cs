@@ -149,6 +149,21 @@ public class Program
             UplayDumper.Dump();
             return;
         }
+        if (args.Length > 0 && args[0] == "gotweaks-status")
+        {
+            // Quick check that LegionDeck can reach the GoTweaks helper and read live values.
+            var gt = LegionDeck.Core.GoTweaks.GoTweaksService.Instance;
+            if (!await gt.EnsureConnectedAsync())
+            {
+                Console.WriteLine("GoTweaks helper not reachable. Is GoTweaks running, and is this exe trusted");
+                Console.WriteLine("(installed in %ProgramFiles%\\LegionDeck or listed in HKLM\\SOFTWARE\\GoTweaks\\TrustedClientPaths)?");
+                Console.WriteLine("Details: %LOCALAPPDATA%\\LegionDeck\\startup.log and the GoTweaks helper log.");
+                return;
+            }
+            var st = await gt.GetStatusAsync();
+            Console.WriteLine(st == null ? "Connected, but the helper returned no data (still starting up, or the connection was refused after connect)." : st.ToString());
+            return;
+        }
         using var host = CreateHostBuilder(args).Build();
 
         await Parser.Default.ParseArguments<Options, AuthOptions, SyncOptions, ConfigOptions, DebugOptions>(args)

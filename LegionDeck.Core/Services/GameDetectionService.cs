@@ -72,8 +72,26 @@ public class GameDetectionService
                     {
                         // Get user preference for this game
                         var profile = _configService.GetProfile(game.Id);
-                        Log($"Applying per-game power mode: {(LenovoPowerService.PowerMode)profile.PowerMode}");
-                        LenovoPowerService.SetPowerMode((LenovoPowerService.PowerMode)profile.PowerMode);
+
+                        if (GoTweaks.GoTweaksService.Instance.IsAvailable)
+                        {
+                            // GoTweaks owns power/TDP via its own per-game profiles. Make sure it
+                            // treats this exe as a game, then stay out of its way.
+                            if (!string.IsNullOrEmpty(executablePath))
+                            {
+                                var exe = executablePath;
+                                _ = Task.Run(async () =>
+                                {
+                                    var ok = await GoTweaks.GoTweaksService.Instance.RegisterGameExecutableAsync(exe);
+                                    Log($"GoTweaks: registered {exe} as a game: {ok}");
+                                });
+                            }
+                        }
+                        else
+                        {
+                            Log($"Applying per-game power mode: {(LenovoPowerService.PowerMode)profile.PowerMode}");
+                            LenovoPowerService.SetPowerMode((LenovoPowerService.PowerMode)profile.PowerMode);
+                        }
                         
                         // 2. Apply Resolution/Refresh Rate
                         if (!string.IsNullOrEmpty(profile.Resolution))
@@ -93,8 +111,9 @@ public class GameDetectionService
                             }
                         }
         
-                        // Lock Windows key for handheld gaming
-                        LenovoPowerService.SetWinKeyLock(true);
+                        // Lock Windows key for handheld gaming (GoTweaks handles buttons itself)
+                        if (!GoTweaks.GoTweaksService.Instance.IsAvailable)
+                            LenovoPowerService.SetWinKeyLock(true);
                         GameStarted?.Invoke(game);
                     }
                 }
@@ -109,8 +128,11 @@ public class GameDetectionService
                 if (!_runningGames.Any())
                 {
                     Log("No games running. Restoring defaults.");
-                    LenovoPowerService.SetPowerMode(LenovoPowerService.PowerMode.Balanced);
-                    LenovoPowerService.SetWinKeyLock(false);
+                    if (!GoTweaks.GoTweaksService.Instance.IsAvailable)
+                    {
+                        LenovoPowerService.SetPowerMode(LenovoPowerService.PowerMode.Balanced);
+                        LenovoPowerService.SetWinKeyLock(false);
+                    }
                     
                     // Restore Display
                     if (!string.IsNullOrEmpty(_originalResolution))
