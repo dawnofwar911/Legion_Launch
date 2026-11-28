@@ -127,21 +127,36 @@ public sealed class GoTweaksClient : IDisposable
 
     private async Task<JsonElement?> RequestAsync(Dictionary<string, object?> fields, int timeoutMs)
     {
-        if (!IsConnected && !await ConnectAsync()) return null;
+        // One retry: the helper can drop a fresh connection (e.g. while it reclaims pipe
+        // instances), and the caller shouldn't see that as a crash.
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            var (reply, disconnected) = await RequestOnceAsync(fields, timeoutMs);
+            if (!disconnected) return reply;
+            Log($"Connection dropped during request (attempt {attempt + 1}); reconnecting.");
+            await Task.Delay(250);
+        }
+        return null;
+    }
+
+    private async Task<(JsonElement? reply, bool disconnected)> RequestOnceAsync(Dictionary<string, object?> fields, int timeoutMs)
+    {
+        if (!IsConnected && !await ConnectAsync()) return (null, false);
 
         int id = Interlocked.Increment(ref _nextRequestId);
         var tcs = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = tcs;
         try
         {
-            if (!await WriteLineAsync(BuildJson(id, fields))) return null;
+            if (!await WriteLineAsync(BuildJson(id, fields))) return (null, true);
             var done = await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
             if (done != tcs.Task)
             {
                 Log($"Request {id} timed out after {timeoutMs} ms.");
-                return null;
+                return (null, false);
             }
-            return tcs.Task.Result;
+            if (tcs.Task.IsCanceled || tcs.Task.IsFaulted) return (null, true); // helper closed the pipe
+            return (await tcs.Task, false);
         }
         finally
         {
@@ -181,9 +196,9 @@ public sealed class GoTweaksClient : IDisposable
             await _writer.FlushAsync();
             return true;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException)
         {
-            Log($"Write failed: {ex.Message}");
+            Log($"Write failed: {ex.GetType().Name}: {ex.Message}");
             HandleDisconnect();
             return false;
         }
@@ -223,7 +238,7 @@ public sealed class GoTweaksClient : IDisposable
             }
         }
         catch (OperationCanceledException) { }
-        catch (IOException ex) { Log($"Read failed: {ex.Message}"); }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException) { Log($"Read failed: {ex.Message}"); }
         finally
         {
             if (!ct.IsCancellationRequested) HandleDisconnect();
