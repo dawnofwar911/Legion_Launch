@@ -26,7 +26,7 @@ public class UbisoftDataService
         {
             try 
             {
-                var status = await File.ReadAllTextAsync(statusFilePath);
+                var status = await SecureTokenStore.ReadAllTextAsync(statusFilePath);
                 Console.WriteLine("[UbisoftDataService] Using cached status from auth scrape.");
                 return status.Trim();
             }

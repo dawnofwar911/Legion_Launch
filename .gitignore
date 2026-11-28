@@ -39,3 +39,8 @@ PlayniteExtensions_Temp/
 
 # Temporary Files
 .tmp/
+# Local debug dumps (may contain account data)
+ea_debug.html
+wmi_dump.txt
+*_debug.html
+*.dump.txt

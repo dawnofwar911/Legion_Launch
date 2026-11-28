@@ -132,7 +132,7 @@ public class UbisoftLoginForm : Form
             Directory.CreateDirectory(authTokensPath);
             var ubisoftCookiesPath = Path.Combine(authTokensPath, "ubisoft_cookies.json");
             Console.WriteLine($"[DEBUG] Attempting to save Ubisoft cookies to: {ubisoftCookiesPath}");
-            await File.WriteAllTextAsync(ubisoftCookiesPath, json);
+            await SecureTokenStore.WriteAllTextAsync(ubisoftCookiesPath, json);
             Console.WriteLine($"[DEBUG] Ubisoft cookies saved successfully to {ubisoftCookiesPath}");
             
             // 2. Perform Scraping for Status
@@ -179,7 +179,7 @@ public class UbisoftLoginForm : Form
 
             var ubisoftStatusPath = Path.Combine(authTokensPath, "ubisoft_status.txt");
             Console.WriteLine($"[DEBUG] Attempting to save Ubisoft status to: {ubisoftStatusPath}");
-            await File.WriteAllTextAsync(ubisoftStatusPath, status);
+            await SecureTokenStore.WriteAllTextAsync(ubisoftStatusPath, status);
             Console.WriteLine($"[DEBUG] Ubisoft status saved successfully to {ubisoftStatusPath}");
             _hasScrapedSuccessfully = true; // Set flag ONLY after successful file writes
         }

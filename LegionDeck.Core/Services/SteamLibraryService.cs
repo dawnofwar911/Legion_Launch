@@ -52,7 +52,7 @@ public class SteamLibraryService
         {
             if (File.Exists(steamCookieFilePath))
             {
-                var cookieJson = File.ReadAllText(steamCookieFilePath);
+                var cookieJson = SecureTokenStore.ReadAllText(steamCookieFilePath);
                 using var cookieDoc = JsonDocument.Parse(cookieJson);
                 foreach (var cookie in cookieDoc.RootElement.EnumerateArray())
                 {

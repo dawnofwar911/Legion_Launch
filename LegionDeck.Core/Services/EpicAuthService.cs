@@ -84,7 +84,7 @@ public class EpicAuthService : IAuthService
 
         try
         {
-            var json = await File.ReadAllTextAsync(tokenPath);
+            var json = await SecureTokenStore.ReadAllTextAsync(tokenPath);
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("refresh_token", out var rtProp))
             {
@@ -124,7 +124,7 @@ public class EpicAuthService : IAuthService
             {
                 var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                 Directory.CreateDirectory(authTokensPath);
-                await File.WriteAllTextAsync(Path.Combine(authTokensPath, "epic_tokens.json"), respContent);
+                await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "epic_tokens.json"), respContent);
                 Log("Epic tokens renewed and saved.");
                 return true;
             }
@@ -162,7 +162,7 @@ public class EpicAuthService : IAuthService
             {
                 var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
                 Directory.CreateDirectory(authTokensPath);
-                await File.WriteAllTextAsync(Path.Combine(authTokensPath, "epic_tokens.json"), respContent);
+                await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "epic_tokens.json"), respContent);
                 Log("Epic tokens saved successfully.");
             }
             else
