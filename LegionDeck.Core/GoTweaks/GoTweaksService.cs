@@ -90,6 +90,25 @@ public sealed class GoTweaksService : IDisposable
         return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', paths));
     }
 
+    /// <summary>Exes currently on GoTweaks' "always treat as a game" list.</summary>
+    public async Task<IReadOnlyList<string>?> GetRegisteredGameExecutablesAsync()
+    {
+        if (!await EnsureConnectedAsync()) return null;
+        var current = await _client.BatchGetAsync(new[] { GoTweaksFunction.ProfileCustomGamePath });
+        var existing = Str(current, GoTweaksFunction.ProfileCustomGamePath) ?? "";
+        return existing.Split('|', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>Removes an exe from GoTweaks' game list. True if it was removed or wasn't there.</summary>
+    public async Task<bool> UnregisterGameExecutableAsync(string exePath)
+    {
+        var paths = (await GetRegisteredGameExecutablesAsync())?.ToList();
+        if (paths == null) return false;
+        var kept = paths.Where(p => !p.Equals(exePath, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (kept.Count == paths.Count) return true;
+        return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', kept));
+    }
+
     private static int? Int(Dictionary<GoTweaksFunction, JsonElement> v, GoTweaksFunction f)
     {
         if (!v.TryGetValue(f, out var e)) return null;
