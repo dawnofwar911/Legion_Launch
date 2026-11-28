@@ -32,7 +32,7 @@ public class XboxDataService
 
         if (string.IsNullOrEmpty(auth.AuthHeader))
         {
-            return "None (Login Required)";
+            return "Not signed in";
         }
 
         try
@@ -55,24 +55,11 @@ public class XboxDataService
             if (json.Contains("Ultimate", StringComparison.OrdinalIgnoreCase)) return "Xbox Game Pass Ultimate";
             if (json.Contains("PC", StringComparison.OrdinalIgnoreCase) && json.Contains("GamePass", StringComparison.OrdinalIgnoreCase)) return "PC Game Pass";
             
-            // 2. Try scraping the UK legacy page as fallback (known to work for some UK accounts)
-            var subscriptionCheckUrl = "https://www.xbox.com/en-GB/live/gold/my-gold-page"; 
-            var scrapeResponse = await client.GetAsync(subscriptionCheckUrl);
-            var content = await scrapeResponse.Content.ReadAsStringAsync();
-
-            if (content.Contains("Game Pass Ultimate", StringComparison.OrdinalIgnoreCase) || content.Contains("Ultimate", StringComparison.OrdinalIgnoreCase))
-            {
-                return "Xbox Game Pass Ultimate";
-            }
-            else if (content.Contains("PC Game Pass", StringComparison.OrdinalIgnoreCase))
-            {
-                return "PC Game Pass";
-            }
-            else if (content.Contains("Game Pass Core", StringComparison.OrdinalIgnoreCase) || content.Contains("Xbox Live Gold", StringComparison.OrdinalIgnoreCase))
-            {
-                return "Xbox Game Pass Core";
-            }
-
+            // The old fallback scraped xbox.com's Gold page, which is public marketing text full
+            // of "Ultimate", so it reported Ultimate for anyone signed in. Without a real
+            // subscription API, say we don't know rather than guess.
+            Log("Game Pass status not exposed by the profile API.");
+            return "Unknown (can't be checked automatically)";
             Log("Subscription detection yielded 'None' after all checks.");
             return "None";
         }

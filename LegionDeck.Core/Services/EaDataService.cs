@@ -202,7 +202,57 @@ public class EaDataService
         return null;
     }
 
-    public async Task<string> GetEaPlaySubscriptionDetailsAsync() { return "EA Play Pro"; }
+    /// <summary>
+    /// Reads the account's EA Play subscription from Juno. This was hard-coded to "EA Play Pro",
+    /// so the Subscriptions page always claimed Pro (device report, 28 Nov 2026).
+    /// </summary>
+    public async Task<string> GetEaPlaySubscriptionDetailsAsync()
+    {
+        var token = await GetAuthTokenAsync();
+        if (string.IsNullOrEmpty(token)) return "Not signed in";
+
+        const string query = "query{me{subscriptions{level status end}}}";
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, $"{GraphQlUrl}?query={Uri.EscapeDataString(query)}");
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                var response = await _httpClient.SendAsync(request);
+                var json = await response.Content.ReadAsStringAsync();
+
+                if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden || json.Contains("UNAUTHENTICATED"))
+                {
+                    if (attempt == 0 && await new EaAuthService().RefreshTokenAsync()) { token = await GetAuthTokenAsync(); continue; }
+                    return "Not signed in";
+                }
+
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+                    !data.TryGetProperty("me", out var me) || !me.TryGetProperty("subscriptions", out var subs) || subs.ValueKind != JsonValueKind.Array)
+                {
+                    Log($"[Subscriptions] Unexpected response: {Truncate(json, 300)}");
+                    return "Unknown";
+                }
+
+                foreach (var sub in subs.EnumerateArray())
+                {
+                    var status = sub.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "";
+                    if (!status.StartsWith("ACTIVE", StringComparison.OrdinalIgnoreCase)) continue;
+                    var level = sub.TryGetProperty("level", out var lv) ? (lv.GetString() ?? "").ToLowerInvariant() : "";
+                    Log($"[Subscriptions] Active EA subscription: level={level}");
+                    return level == "premium" ? "EA Play Pro" : "EA Play";
+                }
+                return "None";
+            }
+            catch (Exception ex)
+            {
+                Log($"[Subscriptions] EA check failed: {ex.Message}");
+                return "Unknown";
+            }
+        }
+        return "Unknown";
+    }
 
     public async Task<string?> GetAuthTokenAsync()
     {

@@ -26,9 +26,13 @@ public class UbisoftDataService
         {
             try 
             {
-                var status = await SecureTokenStore.ReadAllTextAsync(statusFilePath);
-                Console.WriteLine("[UbisoftDataService] Using cached status from auth scrape.");
-                return status.Trim();
+                // This is only refreshed when you sign in to Ubisoft+, so it can be months old
+                // (device report, 28 Nov 2026: showed Ubisoft+ from a January sign-in).
+                var status = (await SecureTokenStore.ReadAllTextAsync(statusFilePath)).Trim();
+                var age = DateTime.Now - File.GetLastWriteTime(statusFilePath);
+                if (age > TimeSpan.FromDays(7))
+                    return $"Unknown (last checked {File.GetLastWriteTime(statusFilePath):d MMM}; sign in to Ubisoft+ to recheck)";
+                return status;
             }
             catch (Exception ex)
             {
