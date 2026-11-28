@@ -47,6 +47,16 @@ public sealed partial class LibraryPage : Page
         base.OnNavigatedTo(e);
         _isReturning = (e.NavigationMode == Microsoft.UI.Xaml.Navigation.NavigationMode.Back);
 
+        // "Hide from library" on the game page (the tile's context menu isn't reachable by controller).
+        if (GameDetailsPage.HiddenGameId is string hiddenId)
+        {
+            GameDetailsPage.HiddenGameId = null;
+            _metadataService.SetHidden(hiddenId, true);
+            var hidden = _allGames.FirstOrDefault(g => g.GameData.Id == hiddenId);
+            if (hidden != null) { _allGames.Remove(hidden); InstalledGames.Remove(hidden); }
+            if (_lastSelectedIndex >= InstalledGames.Count) _lastSelectedIndex = InstalledGames.Count - 1;
+        }
+
         if (_isReturning)
         {
             // Restore focus to grid when coming back
@@ -332,11 +342,12 @@ public sealed partial class LibraryPage : Page
             }
             e.Handled = true;
         }
-        else if (e.Key == Windows.System.VirtualKey.GamepadY || e.Key == Windows.System.VirtualKey.Y)
+        else if (e.Key == Windows.System.VirtualKey.Y)
         {
             SearchBox.Focus(FocusState.Programmatic);
             e.Handled = true; 
         }
+
     }
 
     private async void Image_ImageFailed(object sender, ExceptionRoutedEventArgs e)
@@ -367,6 +378,15 @@ public sealed partial class LibraryPage : Page
     {
         _metadataService.SetCover(game.GameData.Id, url);
         this.DispatcherQueue.TryEnqueue(() => { game.ImgCapsule = url; });
+    }
+
+    /// <summary>Y on the controller: type a search with the on-screen controller keyboard.</summary>
+    public async Task OpenSearchKeyboardAsync()
+    {
+        var text = await Controls.ControllerKeyboard.ShowAsync(this.XamlRoot, "Search library", SearchBox.Text,
+            t => { SearchBox.Text = t; ApplyAdvancedFilters(); });
+        if (text != null) { SearchBox.Text = text; ApplyAdvancedFilters(); }
+        FocusGameGrid();
     }
 
     private void HideGame_Click(object sender, RoutedEventArgs e)

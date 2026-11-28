@@ -37,7 +37,6 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private QuickSettingsOverlay? _quickSettings;
 
     private void OnGamepadButtonDown(object? sender, Services.GamepadService.GamepadButton button)
     {
@@ -45,50 +44,13 @@ public sealed partial class MainPage : Page
         {
             try 
             {
-                // If overlay is active, ignore most main app inputs
-                if (QuickSettingsOverlay.IsOverlayActive && button != Services.GamepadService.GamepadButton.View)
-                {
-                    return;
-                }
-
                 Log($"Gamepad Action: {button}");
                 switch (button)
                 {
-                    case Services.GamepadService.GamepadButton.View: // Toggle Quick Settings
-                        if (_quickSettings == null)
-                        {
-                            _quickSettings = new QuickSettingsOverlay();
-                            _quickSettings.Closed += (s, e) => _quickSettings = null;
-                            _quickSettings.Activate();
-                        }
-                        else
-                        {
-                            _quickSettings.Close();
-                            _quickSettings = null;
-                        }
-                        break;
                     case Services.GamepadService.GamepadButton.Menu:
-                        NavView.IsPaneOpen = !NavView.IsPaneOpen;
-                        if (NavView.IsPaneOpen) 
-                        {
-                            // Try to focus the selected item container
-                            if (NavView.SelectedItem != null)
-                            {
-                                var container = NavView.ContainerFromMenuItem(NavView.SelectedItem) as Control;
-                                if (container != null) 
-                                {
-                                    container.Focus(FocusState.Keyboard);
-                                    break;
-                                }
-                            }
-                            NavView.Focus(FocusState.Keyboard);
-                        }
-                        else 
-                        {
-                            if (ContentFrame.Content is LibraryPage libPage) libPage.FocusGameGrid();
-                            else if (ContentFrame.Content is WishlistPage wishPage) { wishPage.Focus(FocusState.Keyboard); }
-                            else ContentFrame.Focus(FocusState.Programmatic);
-                        }
+                        // Start/Menu: console-style system menu (resume, desktop, full screen, quit).
+                        // It used to open the nav pane, which with top tabs is an empty frosted sidebar.
+                        if (!HasOpenPopup()) _ = ShowSystemMenuAsync();
                         break;
                     case Services.GamepadService.GamepadButton.Up:
                     case Services.GamepadService.GamepadButton.Down:
@@ -108,7 +70,8 @@ public sealed partial class MainPage : Page
                             _ => Microsoft.UI.Xaml.Input.FocusNavigationDirection.Right
                         };
                         
-                        Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = this.XamlRoot.Content });
+                        // Inside a dialog, flyout or dropdown, move focus within it, not the page behind.
+                        Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = GetFocusSearchRoot() });
                         break;
                     case Services.GamepadService.GamepadButton.A:
                         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
@@ -140,10 +103,16 @@ public sealed partial class MainPage : Page
                             }
                         }
                         break;
+                    case Services.GamepadService.GamepadButton.Y:
+                        if (!HasOpenPopup() && ContentFrame.Content is LibraryPage searchPage)
+                            _ = searchPage.OpenSearchKeyboardAsync();
+                        break;
                     case Services.GamepadService.GamepadButton.LeftShoulder:
+                        if (HasOpenPopup()) break;
                         SwitchTab(-1);
                         break;
                     case Services.GamepadService.GamepadButton.RightShoulder:
+                        if (HasOpenPopup()) break;
                         SwitchTab(+1);
                         break;
                     case Services.GamepadService.GamepadButton.LeftTrigger:
@@ -153,12 +122,9 @@ public sealed partial class MainPage : Page
                         PageScroll(+1);
                         break;
                     case Services.GamepadService.GamepadButton.B:
+                        if (CloseTopPopup()) break;
                         if (ContentFrame.CanGoBack) ContentFrame.GoBack();
-                        else 
-                        {
-                            NavView.IsPaneOpen = !NavView.IsPaneOpen;
-                            if (NavView.IsPaneOpen) NavView.Focus(FocusState.Programmatic);
-                        }
+                        else FocusTabs();
                         break;
                 }
             }
@@ -226,6 +192,79 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void FocusTabs()
+    {
+        if (NavView.SelectedItem != null && NavView.ContainerFromMenuItem(NavView.SelectedItem) is Control tab)
+            tab.Focus(FocusState.Keyboard);
+        else
+            NavView.Focus(FocusState.Keyboard);
+    }
+
+    private bool _systemMenuOpen;
+
+    private async System.Threading.Tasks.Task ShowSystemMenuAsync()
+    {
+        if (_systemMenuOpen) return;
+        _systemMenuOpen = true;
+        try
+        {
+            var panel = new StackPanel { Spacing = 8, MinWidth = 320 };
+            var dialog = new ContentDialog { XamlRoot = this.XamlRoot, Title = "LegionDeck", CloseButtonText = "Resume" };
+
+            Button Item(string text, Action act)
+            {
+                var b = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Stretch, Height = 52, FontSize = 18, UseSystemFocusVisuals = true };
+                b.Click += (_, _) => { dialog.Hide(); act(); };
+                panel.Children.Add(b);
+                return b;
+            }
+
+            var first = Item("Show desktop (minimise)", () =>
+            {
+                if (App.MainWindow?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op) op.Minimize();
+                else { App.SetFullscreen(false); (App.MainWindow?.AppWindow?.Presenter as Microsoft.UI.Windowing.OverlappedPresenter)?.Minimize(); }
+            });
+            Item(App.IsFullscreen ? "Exit full screen" : "Full screen", () => App.SetFullscreen(!App.IsFullscreen));
+            Item("Settings", () => SelectTab("Settings"));
+            Item("Quit LegionDeck", () => Application.Current.Exit());
+
+            dialog.Content = panel;
+            dialog.Opened += (_, _) => first.Focus(FocusState.Keyboard);
+            await dialog.ShowAsync();
+        }
+        finally { _systemMenuOpen = false; }
+    }
+
+    private void SelectTab(string tag)
+    {
+        var item = NavView.MenuItems.OfType<NavigationViewItem>()
+            .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>())
+            .FirstOrDefault(i => (i.Tag as string) == tag);
+        if (item != null) NavView.SelectedItem = item;
+    }
+
+    private bool HasOpenPopup() =>
+        Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count > 0;
+
+    private UIElement GetFocusSearchRoot()
+    {
+        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
+        return popups.Count > 0 && popups[^1].Child is UIElement child ? child : this.XamlRoot.Content;
+    }
+
+    // B closes the top dialog, flyout or dropdown before it navigates back.
+    private bool CloseTopPopup()
+    {
+        if (Controls.ControllerKeyboard.Current is ContentDialog kb) { kb.Hide(); return true; }
+        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
+        if (popups.Count == 0) return false;
+        var top = popups[^1];
+        var dialog = FindDescendant<ContentDialog>(top.Child) ?? top.Child as ContentDialog;
+        if (dialog != null) dialog.Hide();
+        else top.IsOpen = false;
+        return true;
+    }
+
     // LB/RB: move between the top tabs (Library, Wishlist, Subscriptions, Settings), wrapping round.
     private void SwitchTab(int delta)
     {
@@ -270,12 +309,11 @@ public sealed partial class MainPage : Page
         if (e.Key == Windows.System.VirtualKey.GamepadB || e.Key == Windows.System.VirtualKey.Escape)
         {
             if (ContentFrame.CanGoBack) { ContentFrame.GoBack(); e.Handled = true; } 
-            else { NavView.IsPaneOpen = true; NavView.Focus(FocusState.Keyboard); e.Handled = true; }
+            else { FocusTabs(); e.Handled = true; }
         }
         else if (e.Key == Windows.System.VirtualKey.GamepadMenu || e.Key == Windows.System.VirtualKey.M)
         {
-            NavView.IsPaneOpen = !NavView.IsPaneOpen;
-            if (NavView.IsPaneOpen) NavView.Focus(FocusState.Keyboard); else ContentFrame.Focus(FocusState.Keyboard);
+            if (!HasOpenPopup()) _ = ShowSystemMenuAsync();
             e.Handled = true;
         }
     }

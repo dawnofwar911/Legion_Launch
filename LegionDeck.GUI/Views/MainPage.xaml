@@ -47,8 +47,9 @@
                 <TextBlock Text="LT / RT  Page" />
                 <TextBlock Text="Ⓐ  Select" />
                 <TextBlock Text="Ⓑ  Back" />
-                <TextBlock Text="☰  Tabs" />
-                <TextBlock Text="⧉  Quick settings" />
+                <TextBlock Text="Ⓧ  Quick play" />
+                <TextBlock Text="Ⓨ  Search" />
+                <TextBlock Text="☰  Menu / Quit" />
             </StackPanel>
         </Border>
     </Grid>
