@@ -56,10 +56,11 @@ public sealed partial class SubscriptionsPage : Page
         EaStatusText.Text = eaStatus;
         UbiStatusText.Text = ubiStatus;
 
-        bool hasGP = xboxStatus.Contains("Ultimate") || xboxStatus.Contains("PC");
-        bool hasEA = eaStatus.Contains("EA Play");
-        bool hasEaPro = eaStatus.Contains("Pro");
-        bool hasUbi = ubiStatus.Contains("Ubisoft+");
+        // Only confirmed statuses count; "Unknown ..." and "Not signed in" never unlock matches.
+        bool hasGP = xboxStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";
+        bool hasEA = eaStatus is "EA Play" or "EA Play Pro";
+        bool hasEaPro = eaStatus == "EA Play Pro";
+        bool hasUbi = ubiStatus.StartsWith("Ubisoft+");
 
         // 2. Load Cached Wishlist and Filter
         Matches.Clear();

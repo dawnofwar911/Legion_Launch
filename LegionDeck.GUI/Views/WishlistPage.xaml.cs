@@ -211,13 +211,13 @@ public sealed partial class WishlistPage : Page
             var processedItems = new ConcurrentBag<SteamWishlistItemViewModel>();
             
             var gpStatus = await _xboxData.GetGamePassSubscriptionDetailsAsync();
-            bool hasGP = gpStatus.Contains("Ultimate") || gpStatus.Contains("PC");
+            bool hasGP = gpStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";
             
             var eaStatus = await _eaData.GetEaPlaySubscriptionDetailsAsync();
-            bool hasEA = eaStatus.Contains("EA Play");
+            bool hasEA = eaStatus is "EA Play" or "EA Play Pro";
 
             var ubiStatus = await _ubisoftData.GetUbisoftPlusSubscriptionDetailsAsync();
-            bool hasUbi = ubiStatus.Contains("Ubisoft+");
+            bool hasUbi = ubiStatus.StartsWith("Ubisoft+");
 
             // Fetch EA lists once per sync
             var eaStandardList = await _subLibraryService.GetEaPlayStandardGamesAsync();
