@@ -47,19 +47,12 @@ public class EaDataService
         while (!string.IsNullOrEmpty(nextCursor) && safetyCounter < 25)
         {
             safetyCounter++;
-            var variables = new {
-                isMac = false, addFieldsToPreloadGames = true, locale = "en", limit = limit, next = nextCursor,
-                type = new[] { "DIGITAL_FULL_GAME", "PACKAGED_FULL_GAME" }, entitlementEnabled = true,
-                storefronts = new[] { "EA", "STEAM", "EPIC" },
-                ownershipMethods = new[] { 
-                    "UNKNOWN", "ASSOCIATION", "PURCHASE", "REDEMPTION", "GIFT_RECEIPT", "ENTITLEMENT_GRANT", 
-                    "DIRECT_ENTITLEMENT", "PRE_ORDER_PURCHASE", "VAULT", "XGP_VAULT", "STEAM", "STEAM_VAULT", 
-                    "STEAM_SUBSCRIPTION", "EPIC", "EPIC_VAULT", "EPIC_SUBSCRIPTION", "XGP_SUBSCRIPTION"
-                },
-                platforms = new[] { "PC" }
-            };
-            var extensions = new { persistedQuery = new { version = 1, sha256Hash = "5de4178ee7e1f084ce9deca856c74a9e03547a67dfafc0cb844d532fb54ae73d" } };
-            var uri = $"{GraphQlUrl}?operationName=getPreloadedOwnedGames&variables={Uri.EscapeDataString(JsonSerializer.Serialize(variables))}&extensions={Uri.EscapeDataString(JsonSerializer.Serialize(extensions))}";
+            // Full query text: EA retired the persisted-query hash we used
+            // (HTTP 400 PersistedQueryNotFound, 28 Nov 2026).
+            var query = "query { me { ownedGameProducts(storefronts: [EA, STEAM, EPIC], locale: \"DEFAULT\", " +
+                        $"paging: {{limit: {limit}, next: \"{nextCursor}\"}}, productFound: true, downloadableOnly: false, " +
+                        "entitlementEnabled: true, platforms: [PC]) { next items { originOfferId product { name baseItem { gameType } } } } } }";
+            var uri = $"{GraphQlUrl}?query={Uri.EscapeDataString(query)}";
 
             try {
                 var request = new HttpRequestMessage(HttpMethod.Get, uri);
