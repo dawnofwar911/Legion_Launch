@@ -89,7 +89,11 @@ public static class ControllerKeyboard
         body.Children.Add(preview);
         body.Children.Add(keys);
         dialog.Content = body;
-        dialog.Opened += (_, _) => first?.Focus(FocusState.Keyboard);
+        dialog.Opened += (_, _) =>
+        {
+            if (first != null)
+                first.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => first.Focus(FocusState.Keyboard));
+        };
 
         Current = dialog;
         ContentDialogResult result;
