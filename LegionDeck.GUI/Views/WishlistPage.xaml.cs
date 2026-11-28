@@ -315,8 +315,8 @@ public sealed partial class WishlistPage : Page
         }
         catch (UnauthorizedAccessException)
         {
-            // Clear the invalid cookies so we force a fresh extraction
-            _steamAuth.ClearCookies();
+            // Keep the cookie file: deleting it also lost the SteamID the library sync needs,
+            // and a successful refresh overwrites it anyway.
 
             if (retryOnAuthFailure)
             {

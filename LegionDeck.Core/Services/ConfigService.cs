@@ -66,16 +66,24 @@ public class ConfigService
         }
     }
 
+    // API keys are stored DPAPI-encrypted like sign-in tokens. Plaintext keys from older
+    // builds are still read, and re-saved encrypted the first time they're read.
     public void SetApiKey(string service, string key)
     {
-        _config.ApiKeys[service] = key;
+        _config.ApiKeys[service] = string.IsNullOrEmpty(key) ? key : SecureTokenStore.Protect(key);
         SaveConfig();
     }
 
     public string? GetApiKey(string service)
     {
-        _config.ApiKeys.TryGetValue(service, out var key);
-        return key;
+        if (!_config.ApiKeys.TryGetValue(service, out var stored) || string.IsNullOrEmpty(stored)) return stored;
+        try
+        {
+            var (plain, legacy) = SecureTokenStore.Unprotect(stored);
+            if (legacy) SetApiKey(service, plain);
+            return plain;
+        }
+        catch { return null; }
     }
 
     public GameProfile GetProfile(string gameId)
