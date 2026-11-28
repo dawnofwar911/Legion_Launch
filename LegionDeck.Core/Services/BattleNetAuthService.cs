@@ -248,18 +248,8 @@ public class BattleNetLoginForm : Form
                 if (cookies != null)
                 {
                     var cookieManager = _webView.CoreWebView2.CookieManager;
-                    foreach (var c in cookies)
-                    {
-                        try
-                        {
-                            if (!string.IsNullOrEmpty(c.Name) && !string.IsNullOrEmpty(c.Value) && !string.IsNullOrEmpty(c.Domain))
-                            {
-                                var cookie = cookieManager.CreateCookie(c.Name, c.Value, c.Domain, c.Path);
-                                cookieManager.AddOrUpdateCookie(cookie);
-                            }
-                        }
-                        catch {{ }}
-                    }
+                    int restored = SerializableCookie.RestoreMissing(cookieManager, cookies, await cookieManager.GetCookiesAsync(null));
+                    Log($"Restored {restored} Battle.net cookie(s) missing from the WebView2 profile.");
                 }
             }
         }
@@ -275,12 +265,7 @@ public class BattleNetLoginForm : Form
 
             var battlenetCookies = allCookies
                 .Where(c => c.Domain.Contains("battle.net", StringComparison.OrdinalIgnoreCase))
-                .Select(c => new SerializableCookie { 
-                    Name = c.Name, 
-                    Value = c.Value, 
-                    Domain = c.Domain, 
-                    Path = c.Path
-                })
+                .Select(SerializableCookie.From)
                 .ToList();
             
             var json = JsonSerializer.Serialize(battlenetCookies, new JsonSerializerOptions { WriteIndented = true });
@@ -452,18 +437,8 @@ public class BattleNetRefreshForm : Form
                 if (cookies != null)
                 {
                     var cookieManager = _webView.CoreWebView2.CookieManager;
-                    foreach (var c in cookies)
-                    {
-                        try
-                        {
-                            if (!string.IsNullOrEmpty(c.Name) && !string.IsNullOrEmpty(c.Value) && !string.IsNullOrEmpty(c.Domain))
-                            {
-                                var cookie = cookieManager.CreateCookie(c.Name, c.Value, c.Domain, c.Path);
-                                cookieManager.AddOrUpdateCookie(cookie);
-                            }
-                        }
-                        catch {{ }}
-                    }
+                    int restored = SerializableCookie.RestoreMissing(cookieManager, cookies, await cookieManager.GetCookiesAsync(null));
+                    Log($"Restored {restored} Battle.net cookie(s) missing from the WebView2 profile.");
                 }
             }
         }
@@ -479,12 +454,7 @@ public class BattleNetRefreshForm : Form
 
             var battlenetCookies = allCookies
                 .Where(c => c.Domain.Contains("battle.net", StringComparison.OrdinalIgnoreCase))
-                .Select(c => new SerializableCookie { 
-                    Name = c.Name, 
-                    Value = c.Value, 
-                    Domain = c.Domain, 
-                    Path = c.Path
-                })
+                .Select(SerializableCookie.From)
                 .ToList();
             
             var json = JsonSerializer.Serialize(battlenetCookies, new JsonSerializerOptions { WriteIndented = true });
@@ -531,4 +501,51 @@ public class SerializableCookie
     public string? Value { get; set; }
     public string? Domain { get; set; }
     public string? Path { get; set; }
+    // Older files lack these; they stay null and the cookie is restored as before.
+    public double? ExpiresUnix { get; set; }
+    public bool? IsSession { get; set; }
+    public bool? IsSecure { get; set; }
+    public bool? IsHttpOnly { get; set; }
+    public int? SameSite { get; set; }
+
+    public static SerializableCookie From(CoreWebView2Cookie c) => new()
+    {
+        Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path,
+        IsSession = c.IsSession,
+        ExpiresUnix = c.IsSession ? null : new DateTimeOffset(c.Expires.ToUniversalTime()).ToUnixTimeSeconds(),
+        IsSecure = c.IsSecure, IsHttpOnly = c.IsHttpOnly, SameSite = (int)c.SameSite,
+    };
+
+    /// <summary>
+    /// Puts saved cookies back only where the WebView2 profile no longer has them.
+    /// The old code overwrote every cookie with a session cookie (no expiry, no flags), so the
+    /// profile's real long-lived Battle.net login was replaced and vanished on the next app
+    /// restart ("Redirected to login page" after a redeploy, 28 Nov).
+    /// </summary>
+    public static int RestoreMissing(CoreWebView2CookieManager manager, List<SerializableCookie> saved, IReadOnlyList<CoreWebView2Cookie> existing)
+    {
+        int restored = 0;
+        foreach (var c in saved)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(c.Name) || string.IsNullOrEmpty(c.Value) || string.IsNullOrEmpty(c.Domain)) continue;
+                bool present = existing.Any(e => e.Name == c.Name
+                    && string.Equals(e.Domain, c.Domain, StringComparison.OrdinalIgnoreCase)
+                    && e.Path == (c.Path ?? "/"));
+                if (present) continue;
+                if (c.ExpiresUnix is double exp && DateTimeOffset.FromUnixTimeSeconds((long)exp) < DateTimeOffset.UtcNow) continue;
+
+                var cookie = manager.CreateCookie(c.Name, c.Value, c.Domain, c.Path ?? "/");
+                if (c.ExpiresUnix is double e2 && c.IsSession != true) cookie.Expires = DateTimeOffset.FromUnixTimeSeconds((long)e2).UtcDateTime;
+                if (c.IsSecure is bool sec) cookie.IsSecure = sec;
+                if (c.IsHttpOnly is bool ho) cookie.IsHttpOnly = ho;
+                if (c.SameSite is int ss) cookie.SameSite = (CoreWebView2CookieSameSiteKind)ss;
+                manager.AddOrUpdateCookie(cookie);
+                restored++;
+            }
+            catch { /* skip malformed cookie */ }
+        }
+        return restored;
+    }
 }
