@@ -5,6 +5,7 @@ using LegionDeck.Core.Services;
 using LegionDeck.GUI.Services;
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using WinRT.Interop;
 using Microsoft.UI.Windowing;
@@ -229,24 +230,12 @@ public sealed partial class QuickSettingsOverlay : Window
     private void UpdateDisplayState()
     {
         var current = DisplayService.GetCurrentMode(); // e.g. "1920x1200 @ 144Hz"
-        var currentPower = LenovoPowerService.GetCurrentPowerMode();
+        // Power mode comes from GoTweaks, which owns hardware control. LegionDeck's own Lenovo
+        // WMI path needs admin (gone since #12) and refused below 30% battery, so the buttons
+        // looked dead on device (28 Nov 2026).
+        _ = RefreshPowerFromGoTweaksAsync();
+        HighlightPower(_currentPowerMode);
 
-        // Update Power Profile Buttons
-        foreach (var child in PowerGrid.Children)
-        {
-            if (child is Button btn && btn.Tag is string tag && int.TryParse(tag, out int mode))
-            {
-                if ((int)currentPower == mode)
-                {
-                    btn.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
-                }
-                else
-                {
-                    btn.Style = (Style)Application.Current.Resources["DefaultButtonStyle"];
-                }
-            }
-        }
-        
         // Update Resolution Buttons
         foreach (var child in ResGrid.Children)
         {
@@ -335,12 +324,44 @@ public sealed partial class QuickSettingsOverlay : Window
         }
     }
 
-    private void PowerButton_Click(object sender, RoutedEventArgs e)
+    private int? _currentPowerMode;
+
+    private async System.Threading.Tasks.Task RefreshPowerFromGoTweaksAsync()
+    {
+        var gt = LegionDeck.Core.GoTweaks.GoTweaksService.Instance;
+        var status = await gt.GetStatusAsync();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (status == null)
+            {
+                PowerHeader.Text = "Power Profile (GoTweaks not running)";
+                foreach (var b in PowerGrid.Children.OfType<Button>()) b.IsEnabled = false;
+                return;
+            }
+            PowerHeader.Text = status.CurrentTdpWatts is double w ? $"Power Profile · {w:0} W" : "Power Profile";
+            foreach (var b in PowerGrid.Children.OfType<Button>()) b.IsEnabled = true;
+            _currentPowerMode = status.PerformanceMode;
+            HighlightPower(_currentPowerMode);
+        });
+    }
+
+    private void HighlightPower(int? current)
+    {
+        foreach (var btn in PowerGrid.Children.OfType<Button>())
+        {
+            bool on = current.HasValue && btn.Tag?.ToString() == current.Value.ToString();
+            btn.Style = (Style)Application.Current.Resources[on ? "AccentButtonStyle" : "DefaultButtonStyle"];
+        }
+    }
+
+    private async void PowerButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && int.TryParse(btn.Tag?.ToString(), out int mode))
         {
-            LenovoPowerService.SetPowerMode((LenovoPowerService.PowerMode)mode);
-            UpdateDisplayState();
+            var ok = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.SetPerformanceModeAsync(mode);
+            Log($"Power mode {mode} via GoTweaks: {ok}");
+            if (ok) { _currentPowerMode = mode; HighlightPower(mode); }
+            _ = RefreshPowerFromGoTweaksAsync();
         }
     }
 }

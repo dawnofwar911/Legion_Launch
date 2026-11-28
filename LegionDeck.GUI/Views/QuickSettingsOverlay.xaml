@@ -32,9 +32,9 @@
             <StackPanel Spacing="8">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <FontIcon Glyph="&#xE945;" FontSize="16" />
-                    <TextBlock Text="Power Profile" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PowerHeader" Text="Power Profile" FontWeight="SemiBold" />
                 </StackPanel>
-                <Grid x:Name="PowerGrid" ColumnDefinitions="*,*,*">
+                <Grid x:Name="PowerGrid" ColumnDefinitions="*,*,*,*">
                     <Button Grid.Column="0" Tag="1" Click="PowerButton_Click" HorizontalAlignment="Stretch" Margin="2">
                         <ToolTipService.ToolTip><TextBlock Text="Quiet" /></ToolTipService.ToolTip>
                         <FontIcon Glyph="&#xE706;" />
@@ -46,6 +46,10 @@
                     <Button Grid.Column="2" Tag="3" Click="PowerButton_Click" HorizontalAlignment="Stretch" Margin="2">
                         <ToolTipService.ToolTip><TextBlock Text="Performance" /></ToolTipService.ToolTip>
                         <FontIcon Glyph="&#xE945;" />
+                    </Button>
+                    <Button Grid.Column="3" Tag="255" Click="PowerButton_Click" HorizontalAlignment="Stretch" Margin="2">
+                        <ToolTipService.ToolTip><TextBlock Text="Custom (GoTweaks TDP)" /></ToolTipService.ToolTip>
+                        <FontIcon Glyph="&#xE713;" />
                     </Button>
                 </Grid>
             </StackPanel>
