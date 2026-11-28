@@ -46,31 +46,10 @@ public class SteamLibraryService
             Log($"Master app list loaded with {_masterAppListCache.Count} items.");
         }
 
-        long steamId64 = 0;
-        // Try to get SteamID64 from Cookies
-        try 
-        {
-            if (File.Exists(steamCookieFilePath))
-            {
-                var cookieJson = SecureTokenStore.ReadAllText(steamCookieFilePath);
-                using var cookieDoc = JsonDocument.Parse(cookieJson);
-                foreach (var cookie in cookieDoc.RootElement.EnumerateArray())
-                {
-                    if (cookie.TryGetProperty("Name", out var name) && name.GetString() == "steamLoginSecure")
-                    {
-                        var value = cookie.GetProperty("Value").GetString();
-                        if (!string.IsNullOrEmpty(value))
-                        {
-                            var idPart = value;
-                            if (value.Contains("%7C")) idPart = value.Split("%7C")[0];
-                            else if (value.Contains("|")) idPart = value.Split("|")[0];
-                            if (long.TryParse(idPart, out var parsedId)) steamId64 = parsedId;
-                        }
-                        break;
-                    }
-                }
-            }
-        } catch {}
+        // Cookies, then the remembered ID, then the local Steam client. Before this, a missing
+        // steam_cookies.json meant no SteamID and the sync fell through to 0 owned games.
+        long steamId64 = SteamIdResolver.Resolve(_configService, steamCookieFilePath);
+        Log(steamId64 > 0 ? $"SteamID resolved: {steamId64}" : "SteamID not found (no cookies, saved ID or Steam client user).");
 
                 // 3. Fallback: Dynamic Store API (userdata) - Only if XML failed
                 // NEW STRATEGY: Use Configured API Key or Scrape webapi_token for IPlayerService
