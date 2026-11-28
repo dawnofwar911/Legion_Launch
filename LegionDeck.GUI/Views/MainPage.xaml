@@ -49,7 +49,7 @@
                 <TextBlock Text="Ⓑ  Back" />
                 <TextBlock Text="Ⓧ  Quick play" />
                 <TextBlock Text="Ⓨ  Search" />
-                <TextBlock Text="☰  Tabs" />
+                <TextBlock Text="☰  Menu / Quit" />
                 <TextBlock Text="⧉  Quick settings" />
             </StackPanel>
         </Border>

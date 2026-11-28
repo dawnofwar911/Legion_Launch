@@ -68,27 +68,9 @@ public sealed partial class MainPage : Page
                         }
                         break;
                     case Services.GamepadService.GamepadButton.Menu:
-                        NavView.IsPaneOpen = !NavView.IsPaneOpen;
-                        if (NavView.IsPaneOpen) 
-                        {
-                            // Try to focus the selected item container
-                            if (NavView.SelectedItem != null)
-                            {
-                                var container = NavView.ContainerFromMenuItem(NavView.SelectedItem) as Control;
-                                if (container != null) 
-                                {
-                                    container.Focus(FocusState.Keyboard);
-                                    break;
-                                }
-                            }
-                            NavView.Focus(FocusState.Keyboard);
-                        }
-                        else 
-                        {
-                            if (ContentFrame.Content is LibraryPage libPage) libPage.FocusGameGrid();
-                            else if (ContentFrame.Content is WishlistPage wishPage) { wishPage.Focus(FocusState.Keyboard); }
-                            else ContentFrame.Focus(FocusState.Programmatic);
-                        }
+                        // Start/Menu: console-style system menu (resume, desktop, full screen, quit).
+                        // It used to open the nav pane, which with top tabs is an empty frosted sidebar.
+                        if (!HasOpenPopup()) _ = ShowSystemMenuAsync();
                         break;
                     case Services.GamepadService.GamepadButton.Up:
                     case Services.GamepadService.GamepadButton.Down:
@@ -162,11 +144,7 @@ public sealed partial class MainPage : Page
                     case Services.GamepadService.GamepadButton.B:
                         if (CloseTopPopup()) break;
                         if (ContentFrame.CanGoBack) ContentFrame.GoBack();
-                        else 
-                        {
-                            NavView.IsPaneOpen = !NavView.IsPaneOpen;
-                            if (NavView.IsPaneOpen) NavView.Focus(FocusState.Programmatic);
-                        }
+                        else FocusTabs();
                         break;
                 }
             }
@@ -232,6 +210,57 @@ public sealed partial class MainPage : Page
                 case "Settings": ContentFrame.Navigate(typeof(SettingsPage)); break;
             }
         }
+    }
+
+    private void FocusTabs()
+    {
+        if (NavView.SelectedItem != null && NavView.ContainerFromMenuItem(NavView.SelectedItem) is Control tab)
+            tab.Focus(FocusState.Keyboard);
+        else
+            NavView.Focus(FocusState.Keyboard);
+    }
+
+    private bool _systemMenuOpen;
+
+    private async System.Threading.Tasks.Task ShowSystemMenuAsync()
+    {
+        if (_systemMenuOpen) return;
+        _systemMenuOpen = true;
+        try
+        {
+            var panel = new StackPanel { Spacing = 8, MinWidth = 320 };
+            var dialog = new ContentDialog { XamlRoot = this.XamlRoot, Title = "LegionDeck", CloseButtonText = "Resume" };
+
+            Button Item(string text, Action act)
+            {
+                var b = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Stretch, Height = 52, FontSize = 18, UseSystemFocusVisuals = true };
+                b.Click += (_, _) => { dialog.Hide(); act(); };
+                panel.Children.Add(b);
+                return b;
+            }
+
+            var first = Item("Show desktop (minimise)", () =>
+            {
+                if (App.MainWindow?.AppWindow?.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op) op.Minimize();
+                else { App.SetFullscreen(false); (App.MainWindow?.AppWindow?.Presenter as Microsoft.UI.Windowing.OverlappedPresenter)?.Minimize(); }
+            });
+            Item(App.IsFullscreen ? "Exit full screen" : "Full screen", () => App.SetFullscreen(!App.IsFullscreen));
+            Item("Settings", () => SelectTab("Settings"));
+            Item("Quit LegionDeck", () => Application.Current.Exit());
+
+            dialog.Content = panel;
+            dialog.Opened += (_, _) => first.Focus(FocusState.Keyboard);
+            await dialog.ShowAsync();
+        }
+        finally { _systemMenuOpen = false; }
+    }
+
+    private void SelectTab(string tag)
+    {
+        var item = NavView.MenuItems.OfType<NavigationViewItem>()
+            .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>())
+            .FirstOrDefault(i => (i.Tag as string) == tag);
+        if (item != null) NavView.SelectedItem = item;
     }
 
     private bool HasOpenPopup() =>
@@ -300,12 +329,11 @@ public sealed partial class MainPage : Page
         if (e.Key == Windows.System.VirtualKey.GamepadB || e.Key == Windows.System.VirtualKey.Escape)
         {
             if (ContentFrame.CanGoBack) { ContentFrame.GoBack(); e.Handled = true; } 
-            else { NavView.IsPaneOpen = true; NavView.Focus(FocusState.Keyboard); e.Handled = true; }
+            else { FocusTabs(); e.Handled = true; }
         }
         else if (e.Key == Windows.System.VirtualKey.GamepadMenu || e.Key == Windows.System.VirtualKey.M)
         {
-            NavView.IsPaneOpen = !NavView.IsPaneOpen;
-            if (NavView.IsPaneOpen) NavView.Focus(FocusState.Keyboard); else ContentFrame.Focus(FocusState.Keyboard);
+            if (!HasOpenPopup()) _ = ShowSystemMenuAsync();
             e.Handled = true;
         }
     }
