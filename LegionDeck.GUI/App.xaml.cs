@@ -59,6 +59,12 @@ namespace LegionDeck.GUI
 
             // Connect to the GoTweaks helper if it's installed. When available it owns power/TDP,
             // and LegionDeck only registers game executables with it.
+            _ = Task.Run(() =>
+            {
+                var n = LegionDeck.Core.Services.SecureTokenStore.MigrateAll();
+                if (n > 0) Log($"Encrypted {n} legacy sign-in file(s).");
+            });
+
             _ = Task.Run(async () =>
             {
                 var connected = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.EnsureConnectedAsync();

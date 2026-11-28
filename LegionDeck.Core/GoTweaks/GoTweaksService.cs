@@ -61,8 +61,10 @@ public sealed class GoTweaksService : IDisposable
             Int(v, GoTweaksFunction.LegionCustomTDPSlow),
             Int(v, GoTweaksFunction.LegionCustomTDPFast),
             Int(v, GoTweaksFunction.LegionCustomTDPPeak),
-            Dbl(v, GoTweaksFunction.CurrentTDP),
-            Int(v, GoTweaksFunction.LegionCPUCurrentTemp),
+            // CurrentTDP is a display string ("15 W", "-- W" until the first read).
+            LeadingNumber(Str(v, GoTweaksFunction.CurrentTDP)),
+            // GoTweaks only refreshes this while its fan-curve page is open; 0 means "not read".
+            Int(v, GoTweaksFunction.LegionCPUCurrentTemp) is int t && t > 0 ? t : null,
             Int(v, GoTweaksFunction.LegionCPUFanRPM),
             Bool(v, GoTweaksFunction.AutoTDPEnabled),
             Str(v, GoTweaksFunction.DeviceDisplayName));
@@ -121,6 +123,13 @@ public sealed class GoTweaksService : IDisposable
             return await _client.SetAsync(GoTweaksFunction.ProfileCustomGamePath, string.Join('|', kept));
         }
         finally { _pathLock.Release(); }
+    }
+
+    private static double? LeadingNumber(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(s, @"-?\d+(\.\d+)?");
+        return m.Success && double.TryParse(m.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
     }
 
     private static int? Int(Dictionary<GoTweaksFunction, JsonElement> v, GoTweaksFunction f)

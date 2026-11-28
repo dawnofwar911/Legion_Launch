@@ -239,6 +239,10 @@ public class GameDetectionService
         "steam", "steamwebhelper", "steamservice", "gameoverlayui", "epicgameslauncher", "epicwebhelper",
         "eadesktop", "eabackgroundservice", "ealauncher", "upc", "uplaywebcore", "ubisoftconnect",
         "battle.net", "agent", "xboxpcapp", "gamingservices",
+        // Crash reporters and helpers that live inside game folders
+        "UnityCrashHandler64", "UnityCrashHandler32", "CrashReportClient", "CrashpadHandler",
+        "crashpad_handler", "BugSplatHelper", "CrashSender", "EasyAntiCheat", "EasyAntiCheat_EOS",
+        "BEService", "BEService_x64", "vc_redist.x64", "vc_redist.x86", "dxsetup", "UE4PrereqSetup_x64",
         // LegionDeck and GoTweaks
         "LegionDeck.GUI", "LegionDeck.CLI", "XboxGamingBarHelper", "PresentMon"
     };
