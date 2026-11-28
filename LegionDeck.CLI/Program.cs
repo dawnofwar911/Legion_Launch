@@ -164,6 +164,21 @@ public class Program
             Console.WriteLine(st == null ? "Connected, but the helper returned no data (still starting up, or the connection was refused after connect)." : st.ToString());
             return;
         }
+        if (args.Length > 0 && (args[0] == "gotweaks-games" || args[0] == "gotweaks-unregister"))
+        {
+            // List, or remove entries from, GoTweaks' "always treat as a game" list.
+            var gt = LegionDeck.Core.GoTweaks.GoTweaksService.Instance;
+            if (args[0] == "gotweaks-unregister")
+            {
+                if (args.Length < 2) { Console.WriteLine("Usage: gotweaks-unregister <full path to exe>"); return; }
+                var path = string.Join(' ', args.Skip(1)).Trim('"');
+                Console.WriteLine(await gt.UnregisterGameExecutableAsync(path) ? $"Removed (or not present): {path}" : "Couldn't reach the GoTweaks helper.");
+            }
+            var list = await gt.GetRegisteredGameExecutablesAsync();
+            if (list == null) { Console.WriteLine("Couldn't reach the GoTweaks helper."); return; }
+            Console.WriteLine(list.Count == 0 ? "GoTweaks game list is empty." : "GoTweaks game list:\n  " + string.Join("\n  ", list));
+            return;
+        }
         using var host = CreateHostBuilder(args).Build();
 
         await Parser.Default.ParseArguments<Options, AuthOptions, SyncOptions, ConfigOptions, DebugOptions>(args)
