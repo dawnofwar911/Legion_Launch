@@ -102,7 +102,7 @@ public class EaDataService
             } catch { nextCursor = null; }
         }
 
-        Log("[Juno] Exhaustive Scan Complete. Final count: {results.Count}");
+        Log($"[Juno] Exhaustive Scan Complete. Final count: {results.Count}");
         return results;
     }
 
