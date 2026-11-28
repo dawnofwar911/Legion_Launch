@@ -209,8 +209,15 @@ public class EaLoginForm : Form
                 {
                     if (!currentUrl.Contains("sales/deals") && !currentUrl.Contains("login"))
                     {
-                        Log("Landing page detected. Forcing navigation to Deals to capture token...");
-                        _webView.CoreWebView2.Navigate("https://www.ea.com/sales/deals");
+                        if (!_tokenRequested && _tokenAttempts < 2)
+                        {
+                            // Signed in and back on ea.com: ask accounts.ea.com for a token directly.
+                            _tokenAttempts++;
+                            _tokenRequested = true;
+                            Log("Landing page detected. Requesting Juno token from accounts.ea.com...");
+                            _webView.CoreWebView2.Navigate(TokenUrl);
+                            return;
+                        }
                     }
                 }
                 
@@ -246,6 +253,7 @@ public class EaLoginForm : Form
 
     private const string TokenUrl = "https://accounts.ea.com/connect/auth?client_id=ORIGIN_JS_SDK&response_type=token&redirect_uri=nucleus:rest&prompt=none&release_type=prod";
     private bool _tokenRequested = false;
+    private int _tokenAttempts = 0;
 
     // The token endpoint answers with JSON in the page body: {"access_token":"...","expires_in":...}
     private async Task<bool> TryReadTokenFromPageAsync()
@@ -267,6 +275,10 @@ public class EaLoginForm : Form
             }
             var err = doc.RootElement.TryGetProperty("error", out var e) ? e.ToString() : text.Substring(0, Math.Min(200, text.Length));
             Log($"Token request refused: {err}");
+            if (_isSilent) { _tcs.TrySetResult(null); Close(); return false; }
+            // Not signed in (login_required): show the sign-in page; landing back on ea.com retries once.
+            _tokenRequested = false;
+            _webView.CoreWebView2.Navigate("https://www.ea.com/login");
         }
         catch (Exception ex) { Log($"Token read failed: {ex.Message}"); }
         return false;
@@ -290,12 +302,16 @@ public class EaLoginForm : Form
             if (currentUrl.Contains("ea.com") && !currentUrl.Contains("connect/auth") && !currentUrl.Contains("login"))
             {
                 var cookieManager = _webView.CoreWebView2.CookieManager;
-                var accountCookies = await cookieManager.GetCookiesAsync("https://accounts.ea.com");
-                
+                var accountCookies = (await cookieManager.GetCookiesAsync("https://accounts.ea.com")).ToList();
+                accountCookies.AddRange(await cookieManager.GetCookiesAsync("https://signin.ea.com"));
+                accountCookies.AddRange(await cookieManager.GetCookiesAsync("https://www.ea.com"));
+                accountCookies = accountCookies.GroupBy(c => (c.Name, c.Domain, c.Path)).Select(g => g.First()).ToList();
+                Log($"EA cookies visible: {accountCookies.Count} ({string.Join(", ", accountCookies.Select(c => c.Name).Distinct().Take(15))})");
+
                 var sid = accountCookies.FirstOrDefault(c => c.Name.Equals("sid", StringComparison.OrdinalIgnoreCase));
                 var remid = accountCookies.FirstOrDefault(c => c.Name.Equals("remid", StringComparison.OrdinalIgnoreCase));
 
-                if (sid != null || remid != null)
+                // Cookie names on EA's side change; the token endpoint is the real test of a session.
                 {
                     Log($"Cookies found (sid: {sid != null}, remid: {remid != null}). Token captured: {_tokenCaptured}");
                     
@@ -316,8 +332,9 @@ public class EaLoginForm : Form
                         _tcs.TrySetResult("EALoggedIn");
                         this.Close();
                     }
-                    else if (!_tokenRequested)
+                    else if (!_tokenRequested && _tokenAttempts < 2)
                     {
+                        _tokenAttempts++;
                         // ea.com no longer makes a Bearer GraphQL call we can sniff on the deals page.
                         // Ask EA's accounts service for a token directly with the signed-in session.
                         _tokenRequested = true;
