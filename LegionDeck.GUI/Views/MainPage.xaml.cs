@@ -13,6 +13,8 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         this.InitializeComponent();
+        // Unpackaged app: load the logo from the install folder.
+        try { LogoImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "LegionDeckLogo.png"))); } catch { }
         Log("--- GUI BUILD VERSION 999.2 STARTED ---");
         this.Loaded += NavView_Loaded;
         if (Services.GamepadService.Instance != null)
