@@ -9,72 +9,86 @@
 
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <ScrollViewer>
-            <StackPanel Spacing="20" Padding="40" XYFocusKeyboardNavigation="Enabled" Loaded="StackPanel_Loaded">
-                <Grid Height="300" CornerRadius="12" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                    <Image x:Name="HeroImage" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Border CornerRadius="12">
+            <StackPanel XYFocusKeyboardNavigation="Enabled" Loaded="StackPanel_Loaded">
+                <!-- Full-bleed hero with the title, store and actions on it. -->
+                <Grid Height="440">
+                    <Grid Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                        <Image x:Name="HeroImage" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border>
                         <Border.Background>
                             <LinearGradientBrush EndPoint="0.5,1" StartPoint="0.5,0">
-                                <GradientStop Color="Transparent" Offset="0" />
-                                <GradientStop Color="{ThemeResource SystemAltHighColor}" Offset="1" />
+                                <GradientStop Color="Transparent" Offset="0.25" />
+                                <GradientStop Color="#E6000000" Offset="1" />
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
+                    <StackPanel VerticalAlignment="Bottom" Padding="48,0,48,32" Spacing="14">
+                        <Border x:Name="SourceBadge" HorizontalAlignment="Left" CornerRadius="4" Padding="8,4">
+                            <TextBlock x:Name="GameSource" FontSize="15" FontWeight="SemiBold" Foreground="White" />
+                        </Border>
+                        <TextBlock x:Name="GameTitle" FontSize="44" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button x:Name="PlayButton" Content="Play" Background="#FF27AE60" Foreground="White" FontSize="18" Width="200" Height="52" Click="PlayButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True">
+                                <Button.Resources>
+                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF2ECC71" />
+                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF1E8449" />
+                                </Button.Resources>
+                            </Button>
+                            <Button x:Name="InstallButton" Content="Install" Background="#FF2980B9" Foreground="White" FontSize="18" Width="200" Height="52" Click="InstallButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True">
+                                <Button.Resources>
+                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF3498DB" />
+                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF2471A3" />
+                                </Button.Resources>
+                            </Button>
+                            <Button x:Name="StoreButton" Content="Open in Store" Height="52" Padding="20,0" Click="StoreButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
+                            <Button x:Name="HideButton" Content="Hide from library" Height="52" Padding="20,0" Click="HideButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
+                            <Button Content="Back" Height="52" Padding="20,0" Click="BackButton_Click" UseSystemFocusVisuals="True" />
+                        </StackPanel>
+                    </StackPanel>
                 </Grid>
 
-                <StackPanel Spacing="10">
-                    <TextBlock x:Name="GameTitle" FontSize="36" FontWeight="Bold" />
-                    <Border x:Name="SourceBadge" HorizontalAlignment="Left" CornerRadius="4" Padding="8,4">
-                        <TextBlock x:Name="GameSource" FontSize="16" FontWeight="Bold" Foreground="White" />
-                    </Border>
-                </StackPanel>
+                <!-- About on the left; playtime, GoTweaks profile and subscriptions on the right. -->
+                <Grid Padding="48,28,48,40" ColumnSpacing="32">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="*" MinWidth="320" />
+                    </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <Button x:Name="PlayButton" Content="Play" Background="#FF27AE60" Foreground="White" Width="150" Height="45" Click="PlayButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True">
-                        <Button.Resources>
-                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF2ECC71" />
-                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF1E8449" />
-                        </Button.Resources>
-                    </Button>
-                    <Button x:Name="InstallButton" Content="Install" Background="#FF2980B9" Foreground="White" Width="150" Height="45" Click="InstallButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True">
-                        <Button.Resources>
-                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF3498DB" />
-                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF2471A3" />
-                        </Button.Resources>
-                    </Button>
-                    <Button x:Name="StoreButton" Content="Open in Store" Width="150" Height="45" Click="StoreButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
-                    <Button x:Name="HideButton" Content="Hide from library" Width="170" Height="45" Click="HideButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True" />
-                    <Button Content="Back" Width="150" Height="45" Click="BackButton_Click" UseSystemFocusVisuals="True" />
-                </StackPanel>
-
-                <!-- Hardware is GoTweaks' job: per-game TDP, fans and controller live in its profile. -->
-                <StackPanel Spacing="6" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                    <TextBlock Text="Performance profile" FontWeight="SemiBold" FontSize="16" />
-                    <TextBlock x:Name="GoTweaksProfileText" TextWrapping="Wrap" Opacity="0.8"
-                               Text="GoTweaks applies this game's own profile (TDP, fans, controller) when it starts. Change it from the GoTweaks widget in Game Bar while you play." />
-                    <TextBlock x:Name="GoTweaksRegisteredText" Opacity="0.7" FontSize="13" />
-                    <TextBlock x:Name="PlaytimeText" Opacity="0.7" FontSize="13" />
-                </StackPanel>
-
-                <TextBlock x:Name="GameDescription" FontSize="16" TextWrapping="Wrap" />
-
-                <StackPanel x:Name="SubscriptionPanel" Spacing="10" Visibility="Collapsed">
-                    <TextBlock Text="Available in Subscriptions:" FontWeight="Bold" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border x:Name="GPBadge" Background="DarkGreen" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
-                            <TextBlock Text="Game Pass" Foreground="White" />
-                        </Border>
-                        <Border x:Name="EABadge" Background="Red" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
-                            <TextBlock Text="EA Play" Foreground="White" />
-                        </Border>
-                        <Border x:Name="EAProBadge" Background="#FF8E0000" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
-                            <TextBlock Text="EA Play Pro" Foreground="White" />
-                        </Border>
-                        <Border x:Name="UbiBadge" Background="Blue" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
-                            <TextBlock Text="Ubisoft+" Foreground="White" />
-                        </Border>
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="About" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock x:Name="GameDescription" FontSize="16" TextWrapping="Wrap" Opacity="0.9" LineHeight="24" />
                     </StackPanel>
-                </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="16">
+                        <!-- Hardware is GoTweaks' job: per-game TDP, fans and controller live in its profile. -->
+                        <StackPanel Spacing="6" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <TextBlock x:Name="PlaytimeText" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock Text="Performance profile" FontWeight="SemiBold" FontSize="16" Margin="0,8,0,0" />
+                            <TextBlock x:Name="GoTweaksProfileText" TextWrapping="Wrap" Opacity="0.8"
+                                       Text="GoTweaks applies this game's own profile (TDP, fans, controller) when it starts. Change it from the GoTweaks widget in Game Bar while you play." />
+                            <TextBlock x:Name="GoTweaksRegisteredText" Opacity="0.7" FontSize="13" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="SubscriptionPanel" Spacing="10" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" Visibility="Collapsed">
+                            <TextBlock Text="Included with" FontWeight="SemiBold" FontSize="16" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Border x:Name="GPBadge" Background="#FF107C10" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
+                                    <TextBlock Text="Game Pass" Foreground="White" />
+                                </Border>
+                                <Border x:Name="EABadge" Background="#FFE4002B" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
+                                    <TextBlock Text="EA Play" Foreground="White" />
+                                </Border>
+                                <Border x:Name="EAProBadge" Background="#FF8E0000" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
+                                    <TextBlock Text="EA Play Pro" Foreground="White" />
+                                </Border>
+                                <Border x:Name="UbiBadge" Background="#FF0070FF" CornerRadius="4" Padding="8,4" Visibility="Collapsed">
+                                    <TextBlock Text="Ubisoft+" Foreground="White" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
     </Grid>
