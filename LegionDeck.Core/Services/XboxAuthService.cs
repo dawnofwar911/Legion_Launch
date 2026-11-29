@@ -94,6 +94,9 @@ public class XboxAuthService : IAuthService
         return null;
     }
 
+    /// <summary>Privilege IDs from the last XSTS token ("prv" claim), or null.</summary>
+    public static string? LastPrivileges { get; private set; }
+
     public async Task<(string? AuthHeader, string? Xuid)> GetXstsTokenAsync()
     {
         var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
@@ -170,8 +173,10 @@ public class XboxAuthService : IAuthService
             var xstsToken = xstsDoc.RootElement.GetProperty("Token").GetString();
             var xstsXui = xstsDoc.RootElement.GetProperty("DisplayClaims").GetProperty("xui").EnumerateArray().First();
             var xuid = xstsXui.GetProperty("xid").GetString();
-
-            Log("PerformHandshake: SUCCESS.");
+            // Account privileges (space-separated IDs). 214 = "Premium Content: launch content
+            // available with the Xbox Game Pass subscription" per Microsoft's XSTS claims docs.
+            LastPrivileges = xstsXui.TryGetProperty("prv", out var prv) ? prv.GetString() : null;
+            Log($"PerformHandshake: SUCCESS. Privileges: {LastPrivileges ?? "(none in token)"}");
             return ($"XBL3.0 x={uhs};{xstsToken}", xuid);
         }
         catch (Exception ex) { Log($"PerformHandshake Exception: {ex.Message}"); return (null, null); }

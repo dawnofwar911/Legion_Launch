@@ -179,9 +179,20 @@ public class UbisoftLoginForm : Form
             await SecureTokenStore.WriteAllTextAsync(ubisoftCookiesPath, json);
             Log($"[DEBUG] Ubisoft cookies saved successfully to {ubisoftCookiesPath}");
             
-            // 2. Perform Scraping for Status
-            string content = await _webView.ExecuteScriptAsync("document.body.textContent");
-            content = System.Text.RegularExpressions.Regex.Unescape(content);
+            // 2. Perform Scraping for Status. The Ubisoft+ tab loads after the page, so wait up to
+            // ~10 s for it instead of reading a half-rendered page (device 29 Nov: no status found).
+            string content = "";
+            for (int i = 0; i < 10; i++)
+            {
+                content = System.Text.RegularExpressions.Regex.Unescape(await _webView.ExecuteScriptAsync("document.body.innerText"));
+                if (content.Contains("Ubisoft+", StringComparison.OrdinalIgnoreCase) &&
+                    (content.Contains("subscription", StringComparison.OrdinalIgnoreCase) || content.Contains("Subscribe", StringComparison.OrdinalIgnoreCase)))
+                    break;
+                await Task.Delay(1000);
+            }
+            var at = content.IndexOf("Ubisoft+", StringComparison.OrdinalIgnoreCase);
+            var snippet = at < 0 ? "(no 'Ubisoft+' on page)" : content.Substring(Math.Max(0, at - 100), Math.Min(500, content.Length - Math.Max(0, at - 100)));
+            Log($"Ubisoft+ section text: {snippet.Replace('\n', ' ')}");
             
             Log($"[Debug Scrape] Scrape Final URL: {_webView.Source.ToString()}");
 
@@ -221,6 +232,7 @@ public class UbisoftLoginForm : Form
                 status = "None";
             }
 
+            Log($"Ubisoft+ status from page: {status}");
             var ubisoftStatusPath = Path.Combine(authTokensPath, "ubisoft_status.txt");
             Log($"[DEBUG] Attempting to save Ubisoft status to: {ubisoftStatusPath}");
             await SecureTokenStore.WriteAllTextAsync(ubisoftStatusPath, status);
