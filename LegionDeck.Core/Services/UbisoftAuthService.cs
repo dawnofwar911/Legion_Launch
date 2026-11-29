@@ -229,10 +229,14 @@ public class UbisoftLoginForm : Form
         return found ?? "None";
     }
 
+    // Either Ubisoft account page counts: www.ubisoft.com/<locale>/account or the store's
+    // my-account (device 29 Nov: Alex reached store.ubisoft.com/uk/my-account signed in, but
+    // only the www page was recognised, so nothing was captured).
     private static bool IsSubscriptionsPage(Uri url) =>
-        url.Host.Equals("www.ubisoft.com", StringComparison.OrdinalIgnoreCase)
-        && url.AbsolutePath.Contains("/account", StringComparison.OrdinalIgnoreCase)
-        && !url.AbsolutePath.Contains("404", StringComparison.OrdinalIgnoreCase);
+        !url.AbsolutePath.Contains("404", StringComparison.OrdinalIgnoreCase)
+        && !url.AbsolutePath.Contains("error", StringComparison.OrdinalIgnoreCase)
+        && ((url.Host.Equals("www.ubisoft.com", StringComparison.OrdinalIgnoreCase) && url.AbsolutePath.Contains("/account", StringComparison.OrdinalIgnoreCase))
+            || (url.Host.Equals("store.ubisoft.com", StringComparison.OrdinalIgnoreCase) && url.AbsolutePath.Contains("my-account", StringComparison.OrdinalIgnoreCase)));
 
     private async Task PerformScrapingAndCloseForm()
     {
