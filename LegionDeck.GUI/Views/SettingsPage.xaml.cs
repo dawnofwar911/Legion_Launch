@@ -133,8 +133,48 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private UpdateService.Release? _pendingUpdate;
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckForUpdateAsync();
+
+    private async Task CheckForUpdateAsync()
+    {
+        try
+        {
+            UpdateStatusText.Text = $"Version {UpdateService.CurrentVersion.ToString(3)} · checking…";
+            _pendingUpdate = await new UpdateService().CheckAsync();
+            UpdateStatusText.Text = _pendingUpdate == null
+                ? $"Version {UpdateService.CurrentVersion.ToString(3)} · up to date"
+                : $"Version {UpdateService.CurrentVersion.ToString(3)} · {_pendingUpdate.Version} is available";
+            InstallUpdateButton.Visibility = _pendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
+        }
+        catch (Exception ex) { UpdateStatusText.Text = $"Update check failed: {ex.Message}"; }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate == null) return;
+        try
+        {
+            InstallUpdateButton.IsEnabled = false;
+            var progress = new Progress<double>(p => UpdateStatusText.Text = $"Downloading {_pendingUpdate.Version}… {p:P0}");
+            if (await new UpdateService().InstallAsync(_pendingUpdate, progress))
+            {
+                UpdateStatusText.Text = "Installing: LegionDeck will restart.";
+                Application.Current.Exit();
+            }
+            else
+            {
+                UpdateStatusText.Text = "Update failed; see startup.log.";
+                InstallUpdateButton.IsEnabled = true;
+            }
+        }
+        catch (Exception ex) { UpdateStatusText.Text = $"Update failed: {ex.Message}"; InstallUpdateButton.IsEnabled = true; }
+    }
+
     private void LoadSettings()
     {
+        _ = CheckForUpdateAsync();
         LoadToggles();
         RefreshAccountStatus();
         ItadKeyBox.Password = _configService.GetApiKey("ITAD") ?? string.Empty;

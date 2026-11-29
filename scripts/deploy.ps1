@@ -71,7 +71,9 @@ try {
     $cli = Join-Path $repo 'artifacts\cli'
     Remove-Item $gui, $cli -Recurse -Force -ErrorAction SilentlyContinue
 
-    $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishTrimmed=false', '-p:PublishSingleFile=false', '--nologo', '-v', 'minimal')
+    # Same version scheme as CI releases (1.0.<commit count>), so Settings > Updates compares like with like.
+    $version = "1.0.$(git rev-list --count HEAD)"
+    $common = @('-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishTrimmed=false', '-p:PublishSingleFile=false', '--nologo', '-v', 'minimal', "-p:Version=$version")
 
     Write-Host '> Publishing LegionDeck.GUI' -ForegroundColor Cyan
     dotnet publish LegionDeck.GUI\LegionDeck.GUI.csproj @common -p:Platform=x64 -o $gui
