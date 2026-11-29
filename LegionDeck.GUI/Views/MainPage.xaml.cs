@@ -261,8 +261,7 @@ public sealed partial class MainPage : Page
     /// <summary>If a popup is open and focus is outside it, move focus to its first control.</summary>
     private bool EnsureFocusInPopup()
     {
-        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
-        if (popups.Count == 0 || popups[^1].Child is not DependencyObject root) return false;
+        if (GetActivePopupRoot() is not DependencyObject root) return false;
 
         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot) as DependencyObject;
         for (var p = focused; p != null; p = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(p))
@@ -279,11 +278,22 @@ public sealed partial class MainPage : Page
     private bool HasOpenPopup() =>
         Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count > 0;
 
-    private UIElement GetFocusSearchRoot()
+    // A ContentDialog opens more than one popup (its dimmed "smoke" layer plus the dialog), and
+    // the last one isn't always the dialog. Using popups[^1] picked the empty smoke layer, so
+    // the D-pad found nothing until B closed that layer (device 29 Nov). Pick the top-most
+    // popup that actually has something focusable.
+    private UIElement? GetActivePopupRoot()
     {
         var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
-        return popups.Count > 0 && popups[^1].Child is UIElement child ? child : this.XamlRoot.Content;
+        for (int i = popups.Count - 1; i >= 0; i--)
+        {
+            if (popups[i].Child is UIElement child && Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(child) != null)
+                return child;
+        }
+        return null;
     }
+
+    private UIElement GetFocusSearchRoot() => GetActivePopupRoot() ?? this.XamlRoot.Content;
 
     // B closes the top dialog, flyout or dropdown before it navigates back.
     private bool CloseTopPopup()
@@ -291,10 +301,18 @@ public sealed partial class MainPage : Page
         if (Controls.ControllerKeyboard.Current is ContentDialog kb) { kb.Hide(); return true; }
         var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
         if (popups.Count == 0) return false;
-        var top = popups[^1];
-        var dialog = FindDescendant<ContentDialog>(top.Child) ?? top.Child as ContentDialog;
-        if (dialog != null) dialog.Hide();
-        else top.IsOpen = false;
+        // Prefer hiding a dialog properly (closing just one of its popups breaks it).
+        foreach (var popup in popups)
+        {
+            var dialog = popup.Child as ContentDialog ?? FindDescendant<ContentDialog>(popup.Child);
+            if (dialog != null) { dialog.Hide(); return true; }
+        }
+        for (int i = popups.Count - 1; i >= 0; i--)
+        {
+            if (popups[i].Child is UIElement child && Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(child) != null)
+            { popups[i].IsOpen = false; return true; }
+        }
+        popups[^1].IsOpen = false;
         return true;
     }
 
