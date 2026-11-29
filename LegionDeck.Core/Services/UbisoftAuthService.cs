@@ -89,6 +89,7 @@ public class UbisoftLoginForm : Form
         this.Width = 1280;
         this.Height = 900;
         this.StartPosition = FormStartPosition.CenterScreen;
+        LoginWindowHelper.Apply(this); // full screen + touch keyboard on the handheld
 
         _webView = new WebView2();
         _webView.Dock = DockStyle.Fill;

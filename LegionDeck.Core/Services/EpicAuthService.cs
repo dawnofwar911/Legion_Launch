@@ -291,6 +291,7 @@ public class EpicLoginForm : Form
         this.Width = 1024;
         this.Height = 768;
         this.StartPosition = FormStartPosition.CenterScreen;
+        LoginWindowHelper.Apply(this); // full screen + touch keyboard on the handheld
 
         _webView.Dock = DockStyle.Fill;
         this.Controls.Add(_webView);
