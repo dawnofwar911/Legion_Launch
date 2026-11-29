@@ -21,6 +21,7 @@ public sealed partial class HomePage : Page
 {
     private readonly LocalLibraryService _libraryService = new();
     private readonly MetadataService _metadataService = new();
+    private readonly SteamGridDbService _sgdb = new(App.Config);
     private readonly ObservableCollection<LibraryGameViewModel> _recent = new();
     private readonly ObservableCollection<LibraryGameViewModel> _installed = new();
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
@@ -110,6 +111,7 @@ public sealed partial class HomePage : Page
                                        .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase))
                 _installed.Add(ToViewModel(g));
             EmptyText.Visibility = _installed.Count == 0 && recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _ = FillMissingCoversAsync(_recent.Concat(_installed).ToList());
 
             // Hero: the last thing you played, else the first installed game.
             if (recent.Count > 0)
@@ -126,6 +128,33 @@ public sealed partial class HomePage : Page
             else HeroCard.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex) { Log($"Home load failed: {ex.Message}"); }
+    }
+
+    // Home showed blank tiles for games the Library page hadn't enriched yet (Balatro,
+    // Fall Guys). Look up missing covers here too: Steam by app id, others by exact name.
+    private bool _fillingCovers;
+    private async Task FillMissingCoversAsync(System.Collections.Generic.List<LibraryGameViewModel> games)
+    {
+        if (_fillingCovers) return;
+        _fillingCovers = true;
+        try
+        {
+            foreach (var vm in games.Where(g => !_metadataService.HasCover(g.GameData.Id)).Take(30))
+            {
+                string? url = null;
+                if (vm.Source == "Steam" && int.TryParse(vm.GameData.Id, out var appId))
+                    url = await _sgdb.GetVerticalCoverAsync(appId);
+                if (url == null && await _sgdb.SearchGameIdAsync(vm.Name) is int sgdbId)
+                    url = await _sgdb.GetVerticalCoverByGameIdAsync(sgdbId);
+                if (string.IsNullOrEmpty(url)) continue;
+                _metadataService.SetCover(vm.GameData.Id, url);
+                vm.ImgCapsule = url;
+                if (_hero?.GameData.Id == vm.GameData.Id && HeroImage.Source == null)
+                    try { HeroImage.Source = new BitmapImage(new Uri(url)); } catch { }
+            }
+        }
+        catch (Exception ex) { Log($"Cover lookup failed: {ex.Message}"); }
+        finally { _fillingCovers = false; }
     }
 
     private static string Describe(PlayHistoryService.Entry e)
