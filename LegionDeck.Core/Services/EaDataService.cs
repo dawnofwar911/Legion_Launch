@@ -118,58 +118,6 @@ public class EaDataService
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s.Substring(0, max) + "...";
 
-    public async Task<EaOffer?> ResolveOfferAsync(string slug)
-    {
-        var result = await ResolveOfferInternalAsync(slug);
-        if (result != null) return result;
-
-        var simpleSlug = new string(slug.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray()).Replace("--", "-");
-        if (simpleSlug != slug)
-        {
-            result = await ResolveOfferInternalAsync(simpleSlug);
-            if (result != null) return result;
-        }
-        return null;
-    }
-
-    private async Task<EaOffer?> ResolveOfferInternalAsync(string slug)
-    {
-        var token = await GetAuthTokenAsync();
-        if (string.IsNullOrEmpty(token)) return null;
-
-        var variables = new { locale = "en", subscriptionLevel = "PREMIUM", gameId = slug, overrideCountryCode = "GB" };
-        var extensions = new { persistedQuery = new { version = 1, sha256Hash = "1b08dff7328b969bfefc4ee05b3eeeb6980552ede8b857b0c46c471edd12d14b" } };
-        var uri = $"{GraphQlUrl}?operationName=GameOffers&variables={Uri.EscapeDataString(JsonSerializer.Serialize(variables))}&extensions={Uri.EscapeDataString(JsonSerializer.Serialize(extensions))}";
-
-        try {
-            var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            var response = await _httpClient.SendAsync(request);
-            var json = await response.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("data", out var data) && data.TryGetProperty("game", out var game) && game.ValueKind != JsonValueKind.Null) {
-                // First try to get the most specific ID (the one Juno itself returns for the game)
-                string fallbackId = game.TryGetProperty("id", out var gid) ? (gid.GetString() ?? "") : "";
-
-                if (game.TryGetProperty("eaPlayProOffer", out var pro) && pro.ValueKind != JsonValueKind.Null) return ParseOffer(pro);
-                if (game.TryGetProperty("eaPlayOffer", out var std) && std.ValueKind != JsonValueKind.Null) return ParseOffer(std);
-                if (game.TryGetProperty("offers", out var offers) && offers.ValueKind == JsonValueKind.Array && offers.GetArrayLength() > 0) return ParseOffer(offers[0]);
-                
-                // Final Fallback: Return the base game ID if no specific subscription offer was found
-                if (!string.IsNullOrEmpty(fallbackId)) {
-                    return new EaOffer { OfferId = fallbackId, DisplayName = slug };
-                }
-            }
-        } catch { } 
-        return null;
-    }
-
-    private EaOffer? ParseOffer(JsonElement offer) {
-        var res = new EaOffer { OfferId = offer.TryGetProperty("id", out var oid) ? (oid.GetString() ?? "") : "", DisplayName = offer.TryGetProperty("name", out var dn) ? (dn.GetString() ?? "") : "" };
-        if (offer.TryGetProperty("legacyOffer", out var legacy)) res.ContentId = legacy.TryGetProperty("contentId", out var cid) ? (cid.GetString() ?? "") : "";
-        return string.IsNullOrEmpty(res.OfferId) ? null : res;
-    }
-
     public async Task<List<EaOffer>> ResolveBatchOffersAsync(IEnumerable<string> offerIds)
     {
         var results = new List<EaOffer>();
