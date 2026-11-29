@@ -129,6 +129,16 @@ public class UbisoftLoginForm : Form
 
 
 
+    // Ubisoft retired store.ubisoft.com/uk/my-account (HTTP 410/404 on 29 Nov 2026); account and
+    // subscription management now lives on www.ubisoft.com. Signed-out users are redirected to
+    // connect.ubisoft.com to log in.
+    internal const string SubscriptionsUrl = "https://www.ubisoft.com/en-gb/account/subscriptions";
+
+    private static bool IsSubscriptionsPage(Uri url) =>
+        url.Host.Equals("www.ubisoft.com", StringComparison.OrdinalIgnoreCase)
+        && url.AbsolutePath.Contains("/account", StringComparison.OrdinalIgnoreCase)
+        && !url.AbsolutePath.Contains("404", StringComparison.OrdinalIgnoreCase);
+
     private async Task PerformScrapingAndCloseForm()
     {
         // If scraping has already successfully occurred, just complete the task and close the form.
@@ -148,8 +158,8 @@ public class UbisoftLoginForm : Form
         try
         {
             // Ensure we are on the correct Ubisoft+ account page before scraping
-            string targetUrl = "https://store.ubisoft.com/uk/my-account#account-ubisoftplus";
-            if (! _webView.Source.ToString().StartsWith(targetUrl, StringComparison.OrdinalIgnoreCase))
+            string targetUrl = SubscriptionsUrl;
+            if (!IsSubscriptionsPage(_webView.Source))
             {
                 Log($"[DEBUG] Navigating to target URL: {targetUrl}");
                 _webView.Source = new Uri(targetUrl);
@@ -164,8 +174,9 @@ public class UbisoftLoginForm : Form
             // 1. Capture and Save Cookies
             var cookieManager = _webView.CoreWebView2.CookieManager;
             var cookies = await cookieManager.GetCookiesAsync("https://store.ubisoft.com");
-            var mainCookies = await cookieManager.GetCookiesAsync("https://ubisoft.com");
-            var allCookies = cookies.Concat(mainCookies).GroupBy(c => c.Name + c.Domain).Select(g => g.First()).ToList();
+            var mainCookies = await cookieManager.GetCookiesAsync("https://www.ubisoft.com");
+            var connectCookies = await cookieManager.GetCookiesAsync("https://connect.ubisoft.com");
+            var allCookies = cookies.Concat(mainCookies).Concat(connectCookies).GroupBy(c => c.Name + c.Domain).Select(g => g.First()).ToList();
 
             var cookieData = allCookies.Select(c => new 
             { 
@@ -294,7 +305,7 @@ public class UbisoftLoginForm : Form
             _webView.NavigationCompleted += WebView_NavigationCompleted;
 
             // Navigate to Ubisoft Store Account Page with Ubisoft+ tab pre-selected
-            _webView.Source = new Uri("https://store.ubisoft.com/uk/my-account#account-ubisoftplus");
+            _webView.Source = new Uri(SubscriptionsUrl);
         }
         catch (Exception ex)
         {
@@ -318,31 +329,12 @@ public class UbisoftLoginForm : Form
             // Give the page a moment to render dynamic content after navigation
             await Task.Delay(2000); 
 
-            // Inject JavaScript to check for login indicators
-            string script = @"
-                var isLoggedIn = false;
-                // Check for elements that typically indicate a logged-in state on Ubisoft's account page
-                var accountSection = document.querySelector('section.account-section');
-                var welcomeMessage = document.querySelector('.my-account-page__welcome');
-                var subscriptionSection = document.getElementById('account-ubisoftplus');
-
-                if ((accountSection && accountSection.innerText.includes('Hello,')) || 
-                    (welcomeMessage && welcomeMessage.innerText.includes('Welcome')) ||
-                    (subscriptionSection && subscriptionSection.innerText.includes('Ubisoft+'))) {
-                    isLoggedIn = true;
-                }
-                isLoggedIn;
-            ";
-
-            string result = await _webView.ExecuteScriptAsync(script);
-            bool isLoggedIn = bool.TryParse(result, out var domSaysIn) && domSaysIn;
-
-            // The DOM selectors above are from an older store layout and stopped matching, so the
-            // window never noticed you'd signed in (device 29 Nov). Being back on the store's
-            // my-account page (signed-out users are sent to connect.ubisoft.com) is enough.
+            // Signed in = we're on the real account page and it isn't asking us to log in. The old
+            // DOM checks and the store my-account URL are gone (store page returns 410/404, and
+            // its error page was mistaken for "signed in", so no status was ever found).
+            bool isLoggedIn = false;
             var url = _webView.Source;
-            if (!isLoggedIn && url.Host.Equals("store.ubisoft.com", StringComparison.OrdinalIgnoreCase)
-                && url.AbsolutePath.Contains("my-account", StringComparison.OrdinalIgnoreCase))
+            if (IsSubscriptionsPage(url))
             {
                 var signInPrompt = await _webView.ExecuteScriptAsync(
                     "(document.body.innerText || '').toLowerCase().includes('log in') && !(document.body.innerText || '').toLowerCase().includes('log out')");
