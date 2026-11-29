@@ -132,12 +132,111 @@ public class UbisoftLoginForm : Form
     // Ubisoft retired store.ubisoft.com/uk/my-account (HTTP 410/404 on 29 Nov 2026); account and
     // subscription management now lives on www.ubisoft.com. Signed-out users are redirected to
     // connect.ubisoft.com to log in.
-    internal const string SubscriptionsUrl = "https://www.ubisoft.com/en-gb/account/subscriptions";
+    // (29 Nov follow-up: /account/subscriptions 404s too. /account itself loads; the page reads
+    // subscriptions from uss.ecom.ubi.com, which we now call directly with the page's ticket.)
+    internal const string SubscriptionsUrl = "https://www.ubisoft.com/en-gb/account";
 
+    // Session the account page uses for Ubisoft's APIs, captured from its own requests.
+    private string? _ubiTicket;
+    private string? _ubiSessionId;
+    private const string AccountAppId = "74e71609-1ddf-47da-9073-71ac3aa8c90c";
+
+    private void CaptureUbiSession(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        try
+        {
+            var h = e.Request.Headers;
+            if (h.Contains("Authorization"))
+            {
+                var auth = h.GetHeader("Authorization");
+                if (auth.StartsWith("Ubi_v1 t=", StringComparison.OrdinalIgnoreCase) && _ubiTicket == null)
+                {
+                    _ubiTicket = auth.Substring("Ubi_v1 t=".Length);
+                    Log("Captured Ubisoft session ticket from the account page.");
+                }
+            }
+            if (h.Contains("Ubi-SessionId") && _ubiSessionId == null) _ubiSessionId = h.GetHeader("Ubi-SessionId");
+        }
+        catch { }
+    }
+
+    // Ubisoft tickets are dot-separated base64url segments; the payload JSON carries "uid".
+    private static string? UserIdFromTicket(string ticket)
+    {
+        foreach (var part in ticket.Split('.'))
+        {
+            try
+            {
+                var b64 = part.Replace('-', '+').Replace('_', '/');
+                b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=');
+                var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("uid", out var uid)) return uid.GetString();
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    /// <summary>Reads Ubisoft+ status from Ubisoft's subscription service (USS). Null if unavailable.</summary>
+    private async Task<string?> GetStatusFromUssAsync()
+    {
+        if (_ubiTicket == null) { Log("No Ubisoft ticket captured; falling back to page text."); return null; }
+        var userId = UserIdFromTicket(_ubiTicket);
+        if (userId == null) { Log("Couldn't read the user id from the Ubisoft ticket."); return null; }
+        try
+        {
+            using var http = new System.Net.Http.HttpClient();
+            var url = $"https://uss.ecom.ubi.com/v2/subscriptions?filter={Uri.EscapeDataString($"ubisoftAccountId eq '{userId}'")}";
+            var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, url);
+            req.Headers.TryAddWithoutValidation("Ubi-AppId", AccountAppId);
+            if (_ubiSessionId != null) req.Headers.TryAddWithoutValidation("Ubi-SessionId", _ubiSessionId);
+            req.Headers.TryAddWithoutValidation("Authorization", $"Ubi_v1 t={_ubiTicket}");
+            var resp = await http.SendAsync(req);
+            var body = await resp.Content.ReadAsStringAsync();
+            Log($"USS subscriptions (HTTP {(int)resp.StatusCode}): {(body.Length > 1500 ? body.Substring(0, 1500) + "..." : body)}");
+            if (!resp.IsSuccessStatusCode) return null;
+            return StatusFromUssJson(body);
+        }
+        catch (Exception ex) { Log($"USS call failed: {ex.Message}"); return null; }
+    }
+
+    // The schema isn't documented: look for any object that names Ubisoft+ and is active.
+    private static string StatusFromUssJson(string json)
+    {
+        string? found = null;
+        void Walk(JsonElement el)
+        {
+            if (el.ValueKind == JsonValueKind.Array) { foreach (var x in el.EnumerateArray()) Walk(x); return; }
+            if (el.ValueKind != JsonValueKind.Object) return;
+            var text = el.GetRawText();
+            bool namesUbiPlus = text.Contains("Ubisoft+", StringComparison.OrdinalIgnoreCase) || text.Contains("UBISOFT_PLUS", StringComparison.OrdinalIgnoreCase)
+                                || text.Contains("ubisoftplus", StringComparison.OrdinalIgnoreCase) || text.Contains("Ubisoft Plus", StringComparison.OrdinalIgnoreCase);
+            string? status = null;
+            foreach (var prop in el.EnumerateObject())
+                if ((prop.Name.Equals("status", StringComparison.OrdinalIgnoreCase) || prop.Name.Equals("state", StringComparison.OrdinalIgnoreCase)) && prop.Value.ValueKind == JsonValueKind.String)
+                    status = prop.Value.GetString();
+            if (namesUbiPlus && status != null && status.Contains("active", StringComparison.OrdinalIgnoreCase) && !status.Contains("inactive", StringComparison.OrdinalIgnoreCase))
+            {
+                found = text.Contains("Classics", StringComparison.OrdinalIgnoreCase) ? "Ubisoft+ Classics"
+                      : text.Contains("Premium", StringComparison.OrdinalIgnoreCase) ? "Ubisoft+ Premium"
+                      : "Ubisoft+ (Unknown Tier)";
+                return;
+            }
+            foreach (var prop in el.EnumerateObject()) { Walk(prop.Value); if (found != null) return; }
+        }
+        try { using var doc = JsonDocument.Parse(json); Walk(doc.RootElement); } catch { }
+        return found ?? "None";
+    }
+
+    // Either Ubisoft account page counts: www.ubisoft.com/<locale>/account or the store's
+    // my-account (device 29 Nov: Alex reached store.ubisoft.com/uk/my-account signed in, but
+    // only the www page was recognised, so nothing was captured).
     private static bool IsSubscriptionsPage(Uri url) =>
-        url.Host.Equals("www.ubisoft.com", StringComparison.OrdinalIgnoreCase)
-        && url.AbsolutePath.Contains("/account", StringComparison.OrdinalIgnoreCase)
-        && !url.AbsolutePath.Contains("404", StringComparison.OrdinalIgnoreCase);
+        !url.AbsolutePath.Contains("404", StringComparison.OrdinalIgnoreCase)
+        && !url.AbsolutePath.Contains("error", StringComparison.OrdinalIgnoreCase)
+        && ((url.Host.Equals("www.ubisoft.com", StringComparison.OrdinalIgnoreCase) && url.AbsolutePath.Contains("/account", StringComparison.OrdinalIgnoreCase))
+            || (url.Host.Equals("store.ubisoft.com", StringComparison.OrdinalIgnoreCase) && url.AbsolutePath.Contains("my-account", StringComparison.OrdinalIgnoreCase)));
 
     private async Task PerformScrapingAndCloseForm()
     {
@@ -243,7 +342,9 @@ public class UbisoftLoginForm : Form
                 status = "None";
             }
 
-            Log($"Ubisoft+ status from page: {status}");
+            Log($"Ubisoft+ status from page text: {status}");
+            var ussStatus = await GetStatusFromUssAsync();
+            if (ussStatus != null) { status = ussStatus; Log($"Ubisoft+ status from Ubisoft's subscription service: {status}"); }
             var ubisoftStatusPath = Path.Combine(authTokensPath, "ubisoft_status.txt");
             Log($"[DEBUG] Attempting to save Ubisoft status to: {ubisoftStatusPath}");
             await SecureTokenStore.WriteAllTextAsync(ubisoftStatusPath, status);
@@ -303,6 +404,9 @@ public class UbisoftLoginForm : Form
             // Handle new window requests
             _webView.CoreWebView2.NewWindowRequested += CoreWebView2_NewWindowRequested;
             _webView.NavigationCompleted += WebView_NavigationCompleted;
+            _webView.CoreWebView2.AddWebResourceRequestedFilter("https://public-ubiservices.ubi.com/*", CoreWebView2WebResourceContext.All);
+            _webView.CoreWebView2.AddWebResourceRequestedFilter("https://*.ubi.com/*", CoreWebView2WebResourceContext.All);
+            _webView.CoreWebView2.WebResourceRequested += CaptureUbiSession;
 
             // Navigate to Ubisoft Store Account Page with Ubisoft+ tab pre-selected
             _webView.Source = new Uri(SubscriptionsUrl);
