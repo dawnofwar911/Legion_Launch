@@ -139,6 +139,7 @@ public class UbisoftLoginForm : Form
     // Session the account page uses for Ubisoft's APIs, captured from its own requests.
     private string? _ubiTicket;
     private string? _ubiSessionId;
+    private string? _ubiUserId;
     private const string AccountAppId = "74e71609-1ddf-47da-9073-71ac3aa8c90c";
 
     private void CaptureUbiSession(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
@@ -156,6 +157,14 @@ public class UbisoftLoginForm : Form
                 }
             }
             if (h.Contains("Ubi-SessionId") && _ubiSessionId == null) _ubiSessionId = h.GetHeader("Ubi-SessionId");
+            // The account app calls e.g. /v3/users/<id> or /v1/profiles/<id>; the ticket itself
+            // didn't decode to a user id on device (29 Nov), so take it from those URLs.
+            if (_ubiUserId == null)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(e.Request.Uri,
+                    @"(?:users|profiles|userId=|ubisoftAccountId(?:%20eq%20|=)%27?)/?([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})");
+                if (m.Success) { _ubiUserId = m.Groups[1].Value; Log("Captured Ubisoft account id from the account page."); }
+            }
         }
         catch { }
     }
@@ -182,7 +191,7 @@ public class UbisoftLoginForm : Form
     private async Task<string?> GetStatusFromUssAsync()
     {
         if (_ubiTicket == null) { Log("No Ubisoft ticket captured; falling back to page text."); return null; }
-        var userId = UserIdFromTicket(_ubiTicket);
+        var userId = _ubiUserId ?? UserIdFromTicket(_ubiTicket);
         if (userId == null) { Log("Couldn't read the user id from the Ubisoft ticket."); return null; }
         try
         {
@@ -342,6 +351,15 @@ public class UbisoftLoginForm : Form
                 status = "None";
             }
 
+            // The store's Ubisoft+ tab says "Your subscription will end on 18/02/2026". A future date
+            // means it's still running (cancelled but active until then); a past one means none.
+            var endMatch = System.Text.RegularExpressions.Regex.Match(content, @"subscription will end on (\d{1,2})/(\d{1,2})/(\d{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (endMatch.Success)
+            {
+                var endDate = new DateTime(int.Parse(endMatch.Groups[3].Value), int.Parse(endMatch.Groups[2].Value), int.Parse(endMatch.Groups[1].Value));
+                status = endDate.Date >= DateTime.Today ? $"Ubisoft+ (ends {endDate:d MMM yyyy})" : "None";
+                Log($"Ubisoft+ end date on page: {endDate:yyyy-MM-dd} -> {status}");
+            }
             Log($"Ubisoft+ status from page text: {status}");
             var ussStatus = await GetStatusFromUssAsync();
             if (ussStatus != null) { status = ussStatus; Log($"Ubisoft+ status from Ubisoft's subscription service: {status}"); }
@@ -438,7 +456,13 @@ public class UbisoftLoginForm : Form
             // its error page was mistaken for "signed in", so no status was ever found).
             bool isLoggedIn = false;
             var url = _webView.Source;
-            if (IsSubscriptionsPage(url))
+            if (IsSubscriptionsPage(url) && _ubiTicket != null && !url.AbsolutePath.EndsWith("/login", StringComparison.OrdinalIgnoreCase))
+            {
+                // The account app only gets a session ticket when you're signed in, so that's
+                // proof enough (the "log in" text test said false on account-information).
+                isLoggedIn = true;
+            }
+            else if (IsSubscriptionsPage(url) && !url.AbsolutePath.EndsWith("/login", StringComparison.OrdinalIgnoreCase))
             {
                 var signInPrompt = await _webView.ExecuteScriptAsync(
                     "(document.body.innerText || '').toLowerCase().includes('log in') && !(document.body.innerText || '').toLowerCase().includes('log out')");

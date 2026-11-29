@@ -324,6 +324,22 @@ public sealed partial class MainPage : Page
     private bool CloseTopPopup()
     {
         if (Controls.ControllerKeyboard.Current is ContentDialog kb) { kb.Hide(); return true; }
+
+        // B in an open drop-down: close it and put focus back on the box (closing the popup
+        // directly left focus nowhere, device 29 Nov).
+        var focusedNow = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
+        if (focusedNow is ComboBoxItem cbi && ItemsControl.ItemsControlFromItemContainer(cbi) is ComboBox openCombo)
+        {
+            openCombo.IsDropDownOpen = false;
+            openCombo.Focus(FocusState.Keyboard);
+            return true;
+        }
+        if (focusedNow is ComboBox focusedCombo && focusedCombo.IsDropDownOpen)
+        {
+            focusedCombo.IsDropDownOpen = false;
+            focusedCombo.Focus(FocusState.Keyboard);
+            return true;
+        }
         var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
         if (popups.Count == 0) return false;
         // Prefer hiding a dialog properly (closing just one of its popups breaks it).
