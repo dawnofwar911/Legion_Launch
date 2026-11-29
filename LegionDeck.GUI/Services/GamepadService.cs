@@ -111,10 +111,10 @@ public class GamepadService
             var reading = _activeGamepad.GetCurrentReading();
             var buttons = reading.Buttons;
 
-            CheckButton(buttons, GamepadButtons.DPadUp, GamepadButton.Up);
-            CheckButton(buttons, GamepadButtons.DPadDown, GamepadButton.Down);
-            CheckButton(buttons, GamepadButtons.DPadLeft, GamepadButton.Left);
-            CheckButton(buttons, GamepadButtons.DPadRight, GamepadButton.Right);
+            CheckRepeating("DPadUp", (buttons & GamepadButtons.DPadUp) == GamepadButtons.DPadUp, GamepadButton.Up);
+            CheckRepeating("DPadDown", (buttons & GamepadButtons.DPadDown) == GamepadButtons.DPadDown, GamepadButton.Down);
+            CheckRepeating("DPadLeft", (buttons & GamepadButtons.DPadLeft) == GamepadButtons.DPadLeft, GamepadButton.Left);
+            CheckRepeating("DPadRight", (buttons & GamepadButtons.DPadRight) == GamepadButtons.DPadRight, GamepadButton.Right);
             CheckStick(reading.LeftThumbstickX, reading.LeftThumbstickY);
             CheckButton(buttons, GamepadButtons.A, GamepadButton.A);
             CheckButton(buttons, GamepadButtons.B, GamepadButton.B);
@@ -148,13 +148,33 @@ public class GamepadService
     }
 
     private void UpdateStickState(string key, bool isPressed, GamepadButton button)
+        => CheckRepeating(key, isPressed, button);
+
+    // Holding a direction repeats like a keyboard: first move at once, then after 400 ms
+    // every 110 ms, speeding up to every 60 ms after 1.5 s (device 29 Nov: only single
+    // presses moved, so scrolling a long list meant tapping).
+    private readonly Dictionary<string, (DateTime Since, DateTime Next)> _held = new();
+    private static readonly TimeSpan RepeatDelay = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan RepeatSlow = TimeSpan.FromMilliseconds(110);
+    private static readonly TimeSpan RepeatFast = TimeSpan.FromMilliseconds(60);
+
+    private void CheckRepeating(string key, bool isPressed, GamepadButton button)
     {
-        bool wasPressed = _stickState.TryGetValue(key, out var state) && state;
-        if (isPressed && !wasPressed)
+        var now = DateTime.UtcNow;
+        if (!isPressed) { _held.Remove(key); return; }
+
+        if (!_held.TryGetValue(key, out var h))
         {
-            try { ButtonDown?.Invoke(this, button); } catch {{ }}
+            _held[key] = (now, now + RepeatDelay);
+            try { ButtonDown?.Invoke(this, button); } catch { }
+            return;
         }
-        _stickState[key] = isPressed;
+        if (now >= h.Next)
+        {
+            var interval = now - h.Since > TimeSpan.FromSeconds(1.5) ? RepeatFast : RepeatSlow;
+            _held[key] = (h.Since, now + interval);
+            try { ButtonDown?.Invoke(this, button); } catch { }
+        }
     }
 
     private void CheckButton(GamepadButtons currentButtons, GamepadButtons targetButton, GamepadButton mappedButton)
