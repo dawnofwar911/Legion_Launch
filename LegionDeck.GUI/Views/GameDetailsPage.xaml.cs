@@ -41,6 +41,8 @@ public sealed partial class GameDetailsPage : Page
         if (_gameViewModel is LibraryGameViewModel libraryVM)
         {
             HideButton.Visibility = Visibility.Visible;
+            FavouriteButton.Visibility = Visibility.Visible;
+            UpdateFavouriteButton(libraryVM);
             GameTitle.Text = libraryVM.Name;
             GameSource.Text = libraryVM.Source;
             SetBadgeColor(libraryVM.Source);
@@ -269,8 +271,13 @@ public sealed partial class GameDetailsPage : Page
     {
         var history = PlayHistoryService.Instance.GetRecent(int.MaxValue)
             .FirstOrDefault(h => h.Game.Source == vm.Source && h.Game.Id == vm.GameData.Id);
-        PlaytimeText.Text = history == null ? "Not played from LegionDeck yet"
-            : $"{FormatPlaytime(history.TotalSeconds)} · last played {history.LastPlayedUtc.ToLocalTime():d MMM, HH:mm}";
+        // The larger of LegionDeck's own tracking and the store's (Steam reports lifetime hours).
+        double seconds = Math.Max(history?.TotalSeconds ?? 0, vm.GameData.PlaytimeMinutes * 60.0);
+        DateTime? last = history?.LastPlayedUtc ?? vm.GameData.LastPlayedUtc;
+        if (vm.GameData.LastPlayedUtc is DateTime storeLast && (last == null || storeLast > last)) last = storeLast;
+        PlaytimeText.Text = seconds <= 0 && last == null ? "Not played yet"
+            : last == null ? FormatPlaytime(seconds)
+            : $"{FormatPlaytime(seconds)} · last played {last.Value.ToLocalTime():d MMM yyyy, HH:mm}";
 
         var list = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.GetRegisteredGameExecutablesAsync();
         if (list == null) { GoTweaksRegisteredText.Text = "GoTweaks isn't running."; return; }
@@ -279,6 +286,18 @@ public sealed partial class GameDetailsPage : Page
                                                              || Path.GetFileName(p).Equals(Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase));
         GoTweaksRegisteredText.Text = known ? "Recognised by GoTweaks as a game."
             : "LegionDeck tells GoTweaks about this game the first time it's detected running.";
+    }
+
+    private void UpdateFavouriteButton(LibraryGameViewModel vm) =>
+        FavouriteButton.Content = FavoritesService.Instance.IsFavorite(vm.Source, vm.GameData.Id) ? "★ Favourite" : "☆ Favourite";
+
+    private void FavouriteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_gameViewModel is LibraryGameViewModel vm)
+        {
+            FavoritesService.Instance.Toggle(vm.Source, vm.GameData.Id);
+            UpdateFavouriteButton(vm);
+        }
     }
 
     private static string FormatPlaytime(double seconds)

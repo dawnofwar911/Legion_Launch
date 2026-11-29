@@ -23,6 +23,8 @@
                     <MenuFlyout>
                         <MenuFlyoutItem Text="Name (A-Z)" Click="SortByName_Click" Tag="NameAsc" />
                         <MenuFlyoutItem Text="Name (Z-A)" Click="SortByName_Click" Tag="NameDesc" />
+                        <MenuFlyoutItem Text="Recently played" Click="SortByRecent_Click" />
+                        <MenuFlyoutItem Text="Most played" Click="SortByPlaytime_Click" />
                         <MenuFlyoutItem Text="Source" Click="SortBySource_Click" />
                     </MenuFlyout>
                 </AppBarButton.Flyout>
@@ -56,6 +58,7 @@
                 <TextBlock Text="Filters:" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,8,0" Opacity="0.6"/>
                 
                 <!-- Status Filters -->
+                <ToggleButton Content="★ Favourites" Tag="Filter_Favourites" Click="Filter_Click" />
                 <ToggleButton Content="Installed" Tag="Filter_Installed" Click="Filter_Click" IsChecked="True" />
                 <ToggleButton Content="Not Installed" Tag="Filter_Cloud" Click="Filter_Click" />
                 

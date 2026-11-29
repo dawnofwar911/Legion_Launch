@@ -37,6 +37,9 @@ public class LocalLibraryService
         public string? BackgroundImage { get; set; }
         public bool IsInstalled { get; set; } = true;
         public string? MainExecutable { get; set; }
+        // Store-reported playtime (Steam today); LegionDeck's own tracking is PlayHistoryService.
+        public int PlaytimeMinutes { get; set; }
+        public DateTime? LastPlayedUtc { get; set; }
 
         public InstalledGame Clone() => (InstalledGame)MemberwiseClone();
     }

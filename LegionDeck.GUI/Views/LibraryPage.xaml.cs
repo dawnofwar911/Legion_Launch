@@ -247,6 +247,7 @@ public sealed partial class LibraryPage : Page
 
         bool stateClaimed = IsFilterChecked("State_Claimed");
         bool stateUnclaimed = IsFilterChecked("State_Unclaimed");
+        bool favouritesOnly = IsFilterChecked("Filter_Favourites");
 
         var filtered = _allGames.Where(g =>
         {
@@ -271,7 +272,9 @@ public sealed partial class LibraryPage : Page
             bool textMatch = string.IsNullOrWhiteSpace(SearchBox?.Text) || g.Name.Contains(SearchBox.Text, StringComparison.OrdinalIgnoreCase);
             bool notHidden = !_metadataService.IsHidden(g.GameData.Id);
 
-            return statusMatch && sourceMatch && ownerMatch && textMatch && notHidden;
+            bool favMatch = !favouritesOnly || FavoritesService.Instance.IsFavorite(g.Source, g.GameData.Id);
+
+            return statusMatch && sourceMatch && ownerMatch && textMatch && notHidden && favMatch;
         });
 
         InstalledGames.Clear();
@@ -304,6 +307,26 @@ public sealed partial class LibraryPage : Page
     private void SortByName_Click(object sender, RoutedEventArgs e) {
         bool asc = (sender as MenuFlyoutItem)?.Tag?.ToString() == "NameAsc";
         _allGames = asc ? _allGames.OrderBy(g => g.Name).ToList() : _allGames.OrderByDescending(g => g.Name).ToList();
+        ApplyAdvancedFilters();
+    }
+
+    // Most recent first: LegionDeck's own history, else the store's last-played date.
+    private void SortByRecent_Click(object sender, RoutedEventArgs e) {
+        var history = PlayHistoryService.Instance.GetRecent(int.MaxValue)
+            .GroupBy(h => (h.Game.Source, h.Game.Id)).ToDictionary(g => g.Key, g => g.First().LastPlayedUtc);
+        DateTime Last(LibraryGameViewModel g) =>
+            history.TryGetValue((g.Source, g.GameData.Id), out var t) ? t : g.GameData.LastPlayedUtc ?? DateTime.MinValue;
+        _allGames = _allGames.OrderByDescending(Last).ThenBy(g => g.Name).ToList();
+        ApplyAdvancedFilters();
+    }
+
+    // Most played first: the larger of LegionDeck's tracked time and the store's playtime.
+    private void SortByPlaytime_Click(object sender, RoutedEventArgs e) {
+        var history = PlayHistoryService.Instance.GetRecent(int.MaxValue)
+            .GroupBy(h => (h.Game.Source, h.Game.Id)).ToDictionary(g => g.Key, g => g.First().TotalSeconds / 60.0);
+        double Minutes(LibraryGameViewModel g) =>
+            Math.Max(history.TryGetValue((g.Source, g.GameData.Id), out var m) ? m : 0, g.GameData.PlaytimeMinutes);
+        _allGames = _allGames.OrderByDescending(Minutes).ThenBy(g => g.Name).ToList();
         ApplyAdvancedFilters();
     }
 

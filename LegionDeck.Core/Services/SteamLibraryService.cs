@@ -113,7 +113,9 @@ public class SteamLibraryService
                                 ownedGames.Add(new SteamWishlistItem 
                                 { 
                                     AppId = appId, 
-                                    Name = name ?? $"AppID {appId}" 
+                                    Name = name ?? $"AppID {appId}",
+                                    PlaytimeMinutes = game.TryGetProperty("playtime_forever", out var pt) ? pt.GetInt32() : 0,
+                                    LastPlayedUnix = game.TryGetProperty("rtime_last_played", out var lp) ? lp.GetInt64() : 0
                                 });
                             }
                             Log($"Fetched {ownedGames.Count} owned games WITH NAMES via IPlayerService!");
