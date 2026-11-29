@@ -295,7 +295,9 @@ public class LocalLibraryService
                             var nameMatch = System.Text.RegularExpressions.Regex.Match(xml, "DefaultDisplayName=\"(.*?)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                             
                             // Look for <Executable Name="..." Id="..." />
-                            var exeIdMatch = System.Text.RegularExpressions.Regex.Match(xml, "<Executable.*?Id=\"(.*?)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                            // <Executable Name="..." Id="..." /> usually spans several lines, so match
+                            // across newlines but stay inside the one element.
+                            var exeIdMatch = System.Text.RegularExpressions.Regex.Match(xml, "<Executable\\b[^>]*?\\bId=\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
 
                             if (storeIdMatch.Success)
                             {
@@ -305,7 +307,7 @@ public class LocalLibraryService
 
                                 string launchUri = !string.IsNullOrEmpty(exeId) 
                                     ? $"msgamelaunch://shortcutLaunch/?ProductId={storeId}&Exe={exeId}"
-                                    : $"ms-windows-store://pdp/?ProductId={storeId}";
+                                    : null!; // XboxLauncherStrategy falls back to the exe, then the Xbox app
 
                                 if (!IsGameValid(name)) continue;
 
