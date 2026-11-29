@@ -16,7 +16,7 @@ public class GameDetectionService
         private Dictionary<int, LocalLibraryService.InstalledGame> _runningGames = new();
         
         // Store original settings to restore
-        private string? _originalResolution; 
+
         
         // Mapping of common process names to game names
         private static readonly Dictionary<string, string> _executableOverrides = new(StringComparer.OrdinalIgnoreCase)
@@ -79,52 +79,19 @@ public class GameDetectionService
                     
                     if (isNewGame)
                     {
-                        // Get user preference for this game
-                        var profile = _configService.GetProfile(game.Id);
-
-                        if (GoTweaks.GoTweaksService.Instance.IsAvailable)
+                        // GoTweaks owns power/TDP/fans/controller via its own per-game profiles.
+                        // LegionDeck only makes sure it treats this exe as a game. Only exes matched
+                        // by install folder are handed over: a wrong entry makes GoTweaks treat that
+                        // app as a game.
+                        if (matchedByPath && !string.IsNullOrEmpty(executablePath))
                         {
-                            // GoTweaks owns power/TDP via its own per-game profiles. Make sure it
-                            // treats this exe as a game, then stay out of its way.
-                            // Only hand GoTweaks exes we matched by install folder. A name-only match can be
-                            // wrong, and a wrong entry makes GoTweaks treat that app as a game.
-                            if (matchedByPath && !string.IsNullOrEmpty(executablePath))
+                            var exe = executablePath;
+                            _ = Task.Run(async () =>
                             {
-                                var exe = executablePath;
-                                _ = Task.Run(async () =>
-                                {
-                                    var ok = await GoTweaks.GoTweaksService.Instance.RegisterGameExecutableAsync(exe);
-                                    Log($"GoTweaks: registered {exe} as a game: {ok}");
-                                });
-                            }
+                                var ok = await GoTweaks.GoTweaksService.Instance.RegisterGameExecutableAsync(exe);
+                                Log($"GoTweaks: registered {exe} as a game: {ok}");
+                            });
                         }
-                        else
-                        {
-                            Log($"Applying per-game power mode: {(LenovoPowerService.PowerMode)profile.PowerMode}");
-                            LenovoPowerService.SetPowerMode((LenovoPowerService.PowerMode)profile.PowerMode);
-                        }
-                        
-                        // 2. Apply Resolution/Refresh Rate
-                        if (!string.IsNullOrEmpty(profile.Resolution))
-                        {
-                            // Capture current state if not already captured
-                            if (_runningGames.Count == 1) 
-                            {
-                                _originalResolution = DisplayService.GetCurrentMode();
-                                Log($"Saved original display mode: {_originalResolution}");
-                            }
-        
-                            var parts = profile.Resolution.Split(',');
-                            if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h))
-                            {
-                                Log($"Applying per-game resolution: {w}x{h} @ {profile.RefreshRate ?? 60}Hz");
-                                DisplayService.SetDisplayMode(w, h, profile.RefreshRate ?? 60);
-                            }
-                        }
-        
-                        // Lock Windows key for handheld gaming (GoTweaks handles buttons itself)
-                        if (!GoTweaks.GoTweaksService.Instance.IsAvailable)
-                            LenovoPowerService.SetWinKeyLock(true);
                         GameStarted?.Invoke(game);
                     }
                 }
@@ -134,39 +101,6 @@ public class GameDetectionService
             if (_runningGames.Remove(pid, out var game))
             {
                 Log($"[GAME STOPPED] {game.Name} (PID: {pid})");
-                
-                // Revert settings if no other games are running
-                if (!_runningGames.Any())
-                {
-                    Log("No games running. Restoring defaults.");
-                    if (!GoTweaks.GoTweaksService.Instance.IsAvailable)
-                    {
-                        LenovoPowerService.SetPowerMode(LenovoPowerService.PowerMode.Balanced);
-                        LenovoPowerService.SetWinKeyLock(false);
-                    }
-                    
-                    // Restore Display
-                    if (!string.IsNullOrEmpty(_originalResolution))
-                    {
-                        Log($"Restoring display mode: {_originalResolution}");
-                        // Parse "1920x1200 @ 144Hz"
-                        try 
-                        {
-                            var parts = _originalResolution.Split('@');
-                            var resParts = parts[0].Trim().Split('x');
-                            var hzPart = parts[1].Trim().Replace("Hz", "");
-                            
-                            if (int.TryParse(resParts[0], out int w) && 
-                                int.TryParse(resParts[1], out int h) && 
-                                int.TryParse(hzPart, out int hz))
-                            {
-                                DisplayService.SetDisplayMode(w, h, hz);
-                            }
-                        } 
-                        catch { Log("Failed to parse original resolution string."); }
-                        _originalResolution = null;
-                    }
-                }
                 
                 GameStopped?.Invoke(game);
             }

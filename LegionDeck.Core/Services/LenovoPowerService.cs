@@ -4,6 +4,8 @@ using System.Windows.Forms;
 
 namespace LegionDeck.Core.Services;
 
+// Diagnostics only: used by the CLI WMI research commands (WmiExplorer). The app itself no
+// longer controls hardware; GoTweaks does (removed from the GUI and game detection, 29 Nov 2026).
 public class LenovoPowerService
 {
     private const string WmiNamespace = @"root\WMI";
