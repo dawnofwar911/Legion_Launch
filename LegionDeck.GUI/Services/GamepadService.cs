@@ -99,9 +99,39 @@ public class GamepadService
     }
 
     private int _tickCount = 0;
+    // While a game (or anything else) is in front, LegionDeck stops reacting to the pad and only
+    // watches, 10 times a second, for View + Menu held for a second: that brings LegionDeck back.
+    private static readonly TimeSpan SummonHold = TimeSpan.FromSeconds(1);
+    private DateTime? _chordSince;
+    private bool _background;
+
     private void Timer_Tick(DispatcherQueueTimer sender, object args)
     {
         if (_activeGamepad == null) return;
+
+        if (!WindowHelper.IsForeground)
+        {
+            if (!_background) { _background = true; sender.Interval = TimeSpan.FromMilliseconds(100); _previousState.Clear(); }
+            var held = XInput.Buttons();
+            bool chord = (held & XInput.START) != 0 && (held & XInput.BACK) != 0;
+            if (!chord) { _chordSince = null; return; }
+            _chordSince ??= DateTime.UtcNow;
+            if (DateTime.UtcNow - _chordSince.Value >= SummonHold)
+            {
+                _chordSince = null;
+                Log("View + Menu held: bringing LegionDeck to the front.");
+                WindowHelper.BringToFront();
+            }
+            return;
+        }
+        if (_background)
+        {
+            _background = false;
+            sender.Interval = TimeSpan.FromMilliseconds(16);
+            // Swallow whatever is still held from the summon chord / the game.
+            try { var r = _activeGamepad.GetCurrentReading(); foreach (GamepadButtons b in Enum.GetValues(typeof(GamepadButtons))) _previousState[b] = (r.Buttons & b) == b; } catch { }
+            return;
+        }
 
         _tickCount++;
         if (_tickCount % 600 == 0) Log($"[Heartbeat] Polling active. Gamepad: {_activeGamepad.GetType().Name}");

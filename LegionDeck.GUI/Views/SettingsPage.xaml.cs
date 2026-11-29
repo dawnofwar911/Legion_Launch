@@ -60,6 +60,7 @@ public sealed partial class SettingsPage : Page
     {
         _loadingToggles = true;
         FullscreenToggle.IsOn = App.Config.StartFullscreen;
+        ReturnAfterGameToggle.IsOn = App.Config.ReturnAfterGame;
         using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))
             AutostartToggle.IsOn = key?.GetValue("LegionDeck") != null;
         LoadSubscriptionCombos();
@@ -80,6 +81,12 @@ public sealed partial class SettingsPage : Page
         if (_loadingToggles) return;
         if (sender is ComboBox combo && combo.SelectedItem is string value)
             App.Config.SetSubscriptionOverride((string)combo.Tag, value);
+    }
+
+    private void ReturnAfterGameToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingToggles) return;
+        App.Config.ReturnAfterGame = ReturnAfterGameToggle.IsOn;
     }
 
     private void FullscreenToggle_Toggled(object sender, RoutedEventArgs e)

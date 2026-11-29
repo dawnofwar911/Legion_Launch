@@ -19,6 +19,8 @@
                     <TextBlock Text="Display and start-up" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <ToggleSwitch x:Name="FullscreenToggle" Header="Full screen (F11)" Toggled="FullscreenToggle_Toggled" UseSystemFocusVisuals="True" />
                     <ToggleSwitch x:Name="AutostartToggle" Header="Start LegionDeck when I sign in to Windows" Toggled="AutostartToggle_Toggled" UseSystemFocusVisuals="True" />
+                    <ToggleSwitch x:Name="ReturnAfterGameToggle" Header="Return to LegionDeck when a game closes" Toggled="ReturnAfterGameToggle_Toggled" UseSystemFocusVisuals="True" />
+                    <TextBlock Text="Hold View + Menu for a second during a game to bring LegionDeck back." Opacity="0.7" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <StackPanel Spacing="8">

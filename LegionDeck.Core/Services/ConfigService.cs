@@ -10,6 +10,7 @@ public class AppConfig
 {
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool StartFullscreen { get; set; } = true;
+    public bool ReturnAfterGame { get; set; } = true;
     // Manual subscription answers (service -> status); missing or "Auto" = auto-detect.
     public Dictionary<string, string> SubscriptionOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
@@ -88,6 +89,12 @@ public class ConfigService
     {
         get => _config.StartFullscreen;
         set { _config.StartFullscreen = value; SaveConfig(); }
+    }
+
+    public bool ReturnAfterGame
+    {
+        get => _config.ReturnAfterGame;
+        set { _config.ReturnAfterGame = value; SaveConfig(); }
     }
 
     public string? GetSubscriptionOverride(string service)
