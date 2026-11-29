@@ -41,14 +41,16 @@ public class MetadataService
     // (Steam ids are numeric and use Steam's own art, so they're kept).
     private void ClearGuessedCoversOnce(string folder)
     {
-        var marker = Path.Combine(folder, "covers_v2.marker");
+        var marker = Path.Combine(folder, "covers_v3.marker");
         if (File.Exists(marker)) return;
         try
         {
             lock (_lock)
             {
-                foreach (var key in _coverCache.Keys.Where(k => !k.All(char.IsDigit)).ToList()) _coverCache.Remove(key);
-                foreach (var key in _heroCache.Keys.Where(k => !k.All(char.IsDigit)).ToList()) _heroCache.Remove(key);
+                // v3: clear everything. v2 kept numeric ids assuming they were Steam, but Ubisoft
+                // ids are numeric too, so Assassin's Creed Odyssey kept its wrong cover (29 Nov).
+                _coverCache.Clear();
+                _heroCache.Clear();
                 File.WriteAllText(_coverCachePath, JsonSerializer.Serialize(_coverCache));
                 File.WriteAllText(_heroCachePath, JsonSerializer.Serialize(_heroCache));
             }
