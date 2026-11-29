@@ -162,10 +162,13 @@ public sealed partial class LibraryPage : Page
                 foreach (var g in list)
                 {
                     var key = $"{g.Source}_{g.Id}";
-                    if (g.Source == "Xbox")
+                    // Same game under a different id (store catalogue vs local install): match by
+                    // normalised name within the same store so it appears once.
+                    var nameKey = LocalLibraryService.NormalizeName(g.Name);
+                    if (!merged.ContainsKey(key) && nameKey.Length > 0)
                     {
-                        var existingXbox = merged.Values.FirstOrDefault(x => x.Source == "Xbox" && x.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase));
-                        if (existingXbox != null) key = $"{existingXbox.Source}_{existingXbox.Id}";
+                        var existing = merged.Values.FirstOrDefault(x => x.Source == g.Source && LocalLibraryService.NormalizeName(x.Name) == nameKey);
+                        if (existing != null) key = $"{existing.Source}_{existing.Id}";
                     }
 
                     if (!merged.ContainsKey(key))
