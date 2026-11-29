@@ -47,7 +47,7 @@ public static class AccountStatusService
                     using var doc = JsonDocument.Parse(File.ReadAllText(cache));
                     if (doc.RootElement.ValueKind == JsonValueKind.Array) count = doc.RootElement.GetArrayLength();
                 }
-                catch { }
+                catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
                 detail = $"{count} games · synced {File.GetLastWriteTime(cache):d MMM HH:mm}";
             }
             list.Add(new Status(store, state, detail));

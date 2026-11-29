@@ -28,6 +28,9 @@ jobs:
       - name: Build solution (x64)
         run: dotnet build LegionDeck.sln -c Release -p:Platform=x64
 
+      - name: Tests
+        run: dotnet test LegionDeck.Tests/LegionDeck.Tests.csproj -c Release --nologo
+
       - name: Publish GUI and CLI
         shell: pwsh
         run: |

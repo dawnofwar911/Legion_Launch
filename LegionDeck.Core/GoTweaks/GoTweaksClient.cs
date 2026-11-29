@@ -260,9 +260,9 @@ public sealed class GoTweaksClient : IDisposable
 
     private void CleanUp()
     {
-        try { _readerCts?.Cancel(); } catch { }
-        try { _writer?.Dispose(); } catch { }
-        try { _pipe?.Dispose(); } catch { }
+        try { _readerCts?.Cancel(); } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+        try { _writer?.Dispose(); } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+        try { _pipe?.Dispose(); } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
         _readerCts = null;
         _writer = null;
         _pipe = null;

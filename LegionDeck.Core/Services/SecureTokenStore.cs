@@ -95,7 +95,7 @@ public static class SecureTokenStore
                 catch { /* skip unreadable or locked files */ }
             }
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
         return count;
     }
 

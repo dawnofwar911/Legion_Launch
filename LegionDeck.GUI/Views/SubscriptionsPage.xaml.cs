@@ -84,8 +84,7 @@ public sealed partial class SubscriptionsPage : Page
                     foreach (var m in matches) Matches.Add(m);
                 }
             }
-            catch { }
-        }
+            catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
 
         LoadingRing.IsActive = false;
         NoMatchesText.Visibility = Matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

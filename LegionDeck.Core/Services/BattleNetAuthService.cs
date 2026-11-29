@@ -28,7 +28,7 @@ public class BattleNetAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetAuthService] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     public async Task<string?> LoginAsync()
@@ -84,7 +84,7 @@ public class BattleNetAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens", "battlenet_cookies.json");
             if (File.Exists(path)) File.Delete(path);
         }
-        catch {{ }}
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
     }
 
     // Battle.net's web sign-in lapses when it isn't used. Playnite fixed the same problem
@@ -113,8 +113,7 @@ public class BattleNetAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetAuthService] {message}\n");
         }
-        catch { }
-    }
+        catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
 
     public async Task<bool> RefreshSessionAsync()
     {
@@ -222,7 +221,7 @@ public class BattleNetLoginForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetLoginForm] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
     }
 
     private void InitializeComponent()
@@ -411,7 +410,7 @@ public class BattleNetRefreshForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetRefreshForm] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
     }
 
     private void InitializeComponent()

@@ -52,8 +52,7 @@ public static class StoreSignOut
 
         foreach (var f in info.Files)
         {
-            try { var p = Path.Combine(root, "AuthTokens", f); if (File.Exists(p)) File.Delete(p); } catch { }
-        }
+            try { var p = Path.Combine(root, "AuthTokens", f); if (File.Exists(p)) File.Delete(p); } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
 
         var tcs = new TaskCompletionSource<bool>();
         var thread = new Thread(() =>
@@ -106,6 +105,5 @@ public static class StoreSignOut
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SignOut] {message}\n");
         }
-        catch { }
-    }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
 }

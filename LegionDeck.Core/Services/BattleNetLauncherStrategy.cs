@@ -50,7 +50,7 @@ public class BattleNetLauncherStrategy : ILauncherStrategy
                 return path.Split(',')[0].Trim('"');
             }
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
         return null;
     }
 }

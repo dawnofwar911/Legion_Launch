@@ -39,14 +39,13 @@ public class SteamStoreService
                             try 
                             {
                                 cookieContainer.Add(new Uri($"https://store.steampowered.com"), new System.Net.Cookie(name.GetString(), value.GetString(), "/", d));
-                            } catch {}
-                        }
+                            } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
                     }
                 }
                 handler.CookieContainer = cookieContainer;
             }
         }
-        catch { }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
 
         _httpClient = new HttpClient(handler);
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
@@ -108,8 +107,7 @@ public class SteamStoreService
             {
                 var logPath = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                 System.IO.File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamStoreService] Error fetching batch details: {ex.Message}\n");
-            } catch {}
-        }
+            } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
         return results;
     }
 
@@ -156,7 +154,7 @@ public class SteamStoreService
              {
                  var logPath = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                  System.IO.File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamStoreService] All AppList endpoints failed. Last error: {lastEx?.Message}\n");
-             } catch {}
+             } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
              return results;
         }
 
@@ -197,8 +195,7 @@ public class SteamStoreService
             {
                 var logPath = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                 System.IO.File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamStoreService] Error parsing app list: {ex.Message}\n");
-            } catch {}
-        }
+            } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
         return results;
     }
 

@@ -71,7 +71,7 @@ public class GamepadService
                 if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.AppendAllText(path, $"{System.DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GamepadService] {message}\n");
             }
-            catch {{ }}
+            catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
         }
     }
 
@@ -129,7 +129,7 @@ public class GamepadService
             _background = false;
             sender.Interval = TimeSpan.FromMilliseconds(16);
             // Swallow whatever is still held from the summon chord / the game.
-            try { var r = _activeGamepad.GetCurrentReading(); foreach (GamepadButtons b in Enum.GetValues(typeof(GamepadButtons))) _previousState[b] = (r.Buttons & b) == b; } catch { }
+            try { var r = _activeGamepad.GetCurrentReading(); foreach (GamepadButtons b in Enum.GetValues(typeof(GamepadButtons))) _previousState[b] = (r.Buttons & b) == b; } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
             return;
         }
 
@@ -157,8 +157,7 @@ public class GamepadService
             CheckTrigger("LT", reading.LeftTrigger, GamepadButton.LeftTrigger);
             CheckTrigger("RT", reading.RightTrigger, GamepadButton.RightTrigger);
         }
-        catch { }
-    }
+        catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
 
     // Triggers are analogue: fire once when pressed past halfway.
     private void CheckTrigger(string key, double value, GamepadButton button)
@@ -196,15 +195,14 @@ public class GamepadService
         if (!_held.TryGetValue(key, out var h))
         {
             _held[key] = (now, now + RepeatDelay);
-            try { ButtonDown?.Invoke(this, button); } catch { }
+            try { ButtonDown?.Invoke(this, button); } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
             return;
         }
         if (now >= h.Next)
         {
             var interval = now - h.Since > TimeSpan.FromSeconds(1.5) ? RepeatFast : RepeatSlow;
             _held[key] = (h.Since, now + interval);
-            try { ButtonDown?.Invoke(this, button); } catch { }
-        }
+            try { ButtonDown?.Invoke(this, button); } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
     }
 
     private void CheckButton(GamepadButtons currentButtons, GamepadButtons targetButton, GamepadButton mappedButton)
@@ -213,7 +211,7 @@ public class GamepadService
         bool wasPressed = _previousState.TryGetValue(targetButton, out var state) && state;
         if (isPressed && !wasPressed)
         {
-            try { ButtonDown?.Invoke(this, mappedButton); } catch {{ }}
+            try { ButtonDown?.Invoke(this, mappedButton); } catch (System.Exception __ex6) { LegionDeck.Core.Services.AppLog.Swallowed(__ex6); }
         }
         _previousState[targetButton] = isPressed;
     }

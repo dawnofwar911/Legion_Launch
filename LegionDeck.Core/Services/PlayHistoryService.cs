@@ -114,6 +114,5 @@ public sealed class PlayHistoryService
     private void Save()
     {
         try { File.WriteAllText(_path, JsonSerializer.Serialize(_entries, new JsonSerializerOptions { WriteIndented = true })); }
-        catch { }
-    }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
 }

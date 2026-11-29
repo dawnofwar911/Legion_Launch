@@ -23,7 +23,7 @@ public class SteamLibraryService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamLibraryService] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     private static System.Collections.Generic.Dictionary<int, string>? _masterAppListCache = null;
@@ -98,7 +98,7 @@ public class SteamLibraryService
         
                         Log($"Calling GetOwnedGames with key/token for SteamID: {steamId64}");
                         
-                        using var client = new System.Net.Http.HttpClient();
+                        var client = LegionDeck.Core.Services.AppHttp.Client;
                         var json = await client.GetStringAsync(apiUrl);
                         
                         using var doc = JsonDocument.Parse(json);

@@ -21,12 +21,22 @@ namespace LegionDeck.GUI
         Config = new LegionDeck.Core.Services.ConfigService();
         this.InitializeComponent();
         this.UnhandledException += App_UnhandledException;
+        // async void handlers (35 of them) and fire-and-forget tasks: log instead of dying.
+        AppDomain.CurrentDomain.UnhandledException += (_, a) =>
+            LegionDeck.Core.Services.AppLog.Write("crash", $"Unhandled (terminating={a.IsTerminating}): {a.ExceptionObject}");
+        TaskScheduler.UnobservedTaskException += (_, a) =>
+        {
+            LegionDeck.Core.Services.AppLog.Write("task", $"Unobserved task exception: {a.Exception}");
+            a.SetObserved();
+        };
         System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log"), $"--- APP START {DateTime.Now} ---\n");
     }
 
         private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             Log($"Unhandled Exception: {e.Message}\n{e.Exception}");
+            // Keep the launcher running: a failed button handler shouldn't close LegionDeck.
+            e.Handled = true;
         }
 
         // startup.log is appended to by every service and grew past 4 MB. Keep one previous copy.
@@ -51,8 +61,7 @@ namespace LegionDeck.GUI
                 if (dir != null) System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.AppendAllText(path, $"{System.DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}\n");
             }
-            catch { }
-        }
+            catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
 
         /// <summary>
         /// Invoked when the application is launched normally by the end user.  Other entry points
@@ -68,7 +77,7 @@ namespace LegionDeck.GUI
             _singleInstance = new System.Threading.Mutex(true, @"Local\LegionDeck.GUI.SingleInstance", out bool first);
             if (!first)
             {
-                try { using var ev = System.Threading.EventWaitHandle.OpenExisting(ActivateEventName); ev.Set(); } catch { }
+                try { using var ev = System.Threading.EventWaitHandle.OpenExisting(ActivateEventName); ev.Set(); } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
                 Log("Another LegionDeck is running; asked it to come to the front and exiting.");
                 return false;
             }
@@ -144,7 +153,7 @@ namespace LegionDeck.GUI
             window.Activate();
 
             // LegionDeck icon in the title bar / taskbar / Alt+Tab.
-            try { window.AppWindow?.SetIcon(System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets", "LegionDeck.ico")); } catch { }
+            try { window.AppWindow?.SetIcon(System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets", "LegionDeck.ico")); } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
             window.Title = "LegionDeck";
 
             // Console-style: borderless full screen by default (Settings > Full screen, or F11).

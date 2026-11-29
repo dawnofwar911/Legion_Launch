@@ -391,16 +391,14 @@ public sealed partial class LibraryPage : Page
                         var coverUrl = await _sgdbService.GetVerticalCoverAsync(steamAppId);
                         if (!string.IsNullOrEmpty(coverUrl)) { UpdateGameCover(vm, coverUrl); return; }
                     }
-                } catch { } 
-            }
+                } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
             try {
                 var gameId = await _sgdbService.SearchGameIdAsync(vm.Name);
                 if (gameId.HasValue) {
                     var coverUrl = await _sgdbService.GetVerticalCoverByGameIdAsync(gameId.Value);
                     if (!string.IsNullOrEmpty(coverUrl)) { UpdateGameCover(vm, coverUrl); return; }
                 }
-            } catch { }
-        }
+            } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
     }
 
     private void UpdateGameCover(LibraryGameViewModel game, string url)
@@ -449,6 +447,5 @@ public sealed partial class LibraryPage : Page
         try {
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [LibraryPage] {message}\n");
-        } catch { }
-    }
+        } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
 }

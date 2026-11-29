@@ -56,61 +56,48 @@ public class MetadataService
             }
             File.WriteAllText(marker, DateTime.UtcNow.ToString("o"));
         }
-        catch { }
-    }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
 
     private void LoadCaches()
     {
         if (File.Exists(_coverCachePath))
         {
-            try { var json = File.ReadAllText(_coverCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _coverCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_coverCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _coverCache = data; } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
         if (File.Exists(_heroCachePath))
         {
-            try { var json = File.ReadAllText(_heroCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _heroCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_heroCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _heroCache = data; } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
         if (File.Exists(_descriptionCachePath))
         {
-            try { var json = File.ReadAllText(_descriptionCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _descriptionCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_descriptionCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _descriptionCache = data; } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
         if (File.Exists(_nameCachePath))
         {
-            try { var json = File.ReadAllText(_nameCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _nameCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_nameCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _nameCache = data; } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
         if (File.Exists(_typeCachePath))
         {
-            try { var json = File.ReadAllText(_typeCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _typeCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_typeCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json); if (data != null) _typeCache = data; } catch (System.Exception __ex6) { LegionDeck.Core.Services.AppLog.Swallowed(__ex6); }
         if (File.Exists(_hiddenCachePath))
         {
-            try { var json = File.ReadAllText(_hiddenCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, bool>>(json); if (data != null) _hiddenCache = data; } catch { }
-        }
+            try { var json = File.ReadAllText(_hiddenCachePath); var data = JsonSerializer.Deserialize<Dictionary<string, bool>>(json); if (data != null) _hiddenCache = data; } catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
     }
 
     public void SaveCoverCache()
     {
-        try { var json = JsonSerializer.Serialize(_coverCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_coverCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_coverCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_coverCachePath, json); } catch (System.Exception __ex8) { LegionDeck.Core.Services.AppLog.Swallowed(__ex8); }
     public void SaveHeroCache()
     {
-        try { var json = JsonSerializer.Serialize(_heroCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_heroCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_heroCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_heroCachePath, json); } catch (System.Exception __ex9) { LegionDeck.Core.Services.AppLog.Swallowed(__ex9); }
     public void SaveDescriptionCache()
     {
-        try { var json = JsonSerializer.Serialize(_descriptionCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_descriptionCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_descriptionCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_descriptionCachePath, json); } catch (System.Exception __ex10) { LegionDeck.Core.Services.AppLog.Swallowed(__ex10); }
     public void SaveNameCache()
     {
-        try { var json = JsonSerializer.Serialize(_nameCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_nameCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_nameCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_nameCachePath, json); } catch (System.Exception __ex11) { LegionDeck.Core.Services.AppLog.Swallowed(__ex11); }
     public void SaveTypeCache()
     {
-        try { var json = JsonSerializer.Serialize(_typeCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_typeCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_typeCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_typeCachePath, json); } catch (System.Exception __ex12) { LegionDeck.Core.Services.AppLog.Swallowed(__ex12); }
     public void SaveHiddenCache()
     {
-        try { var json = JsonSerializer.Serialize(_hiddenCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_hiddenCachePath, json); } catch { }
-    }
+        try { var json = JsonSerializer.Serialize(_hiddenCache, new JsonSerializerOptions { WriteIndented = true }); File.WriteAllText(_hiddenCachePath, json); } catch (System.Exception __ex13) { LegionDeck.Core.Services.AppLog.Swallowed(__ex13); }
 
     private readonly object _lock = new object();
 

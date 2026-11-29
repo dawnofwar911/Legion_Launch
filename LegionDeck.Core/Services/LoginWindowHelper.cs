@@ -82,7 +82,6 @@ public static class TouchKeyboard
                 var path = Environment.ExpandEnvironmentVariables(@"%CommonProgramFiles%\microsoft shared\ink\TabTip.exe");
                 if (System.IO.File.Exists(path)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
             }
-            catch { }
-        }
+            catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 }

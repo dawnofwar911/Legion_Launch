@@ -306,9 +306,9 @@ public sealed partial class GameDetailsPage : Page
                 foreach (var f in new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
                     total += f.Length;
             }
-            catch { }
+            catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
             long freeBytes = -1;
-            try { freeBytes = new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace; } catch { }
+            try { freeBytes = new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace; } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
             return (total, freeBytes);
         });
         static string Gb(long b) => $"{b / 1024d / 1024 / 1024:0.0} GB";
@@ -334,8 +334,7 @@ public sealed partial class GameDetailsPage : Page
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         var uri = vm.Source == "Steam" ? $"steam://uninstall/{vm.GameData.Id}" : "ms-settings:appsfeatures";
-        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); } catch { }
-    }
+        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
 
     private void UpdateFavouriteButton(LibraryGameViewModel vm) =>
         FavouriteButton.Content = FavoritesService.Instance.IsFavorite(vm.Source, vm.GameData.Id) ? "★ Favourite" : "☆ Favourite";
@@ -366,8 +365,7 @@ public sealed partial class GameDetailsPage : Page
         var cached = _metadataService.GetDescription(key);
         if (!string.IsNullOrEmpty(cached))
         {
-            try { details = System.Text.Json.JsonSerializer.Deserialize<IgdbService.GameDetails>(cached); } catch { }
-        }
+            try { details = System.Text.Json.JsonSerializer.Deserialize<IgdbService.GameDetails>(cached); } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
         if (details == null)
         {
             details = await _igdbService.GetGameDetailsAsync(name);

@@ -33,7 +33,7 @@ public class FavoritesService
             var k = Key(source, id);
             bool now = !_set.Remove(k);
             if (now) _set.Add(k);
-            try { File.WriteAllText(_path, JsonSerializer.Serialize(_set)); } catch { }
+            try { File.WriteAllText(_path, JsonSerializer.Serialize(_set)); } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
             return now;
         }
     }
