@@ -272,7 +272,7 @@ public class BattleNetLoginForm : Form
             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
             Directory.CreateDirectory(authTokensPath);
             await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
-            Log($"Battle.net cookies saved for {battlenetCookies.Count} entries.");
+            Log($"Battle.net cookies saved for {battlenetCookies.Count} entries ({battlenetCookies.Count(c => c.IsSession == true)} session-only; long-lived ones need 'Keep me logged in').");
         }
         catch (Exception ex) {{ Log($"Cookie saving failed: {ex.Message}"); }}
     }
@@ -461,7 +461,7 @@ public class BattleNetRefreshForm : Form
             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
             Directory.CreateDirectory(authTokensPath);
             await SecureTokenStore.WriteAllTextAsync(Path.Combine(authTokensPath, "battlenet_cookies.json"), json);
-            Log($"Battle.net cookies saved during refresh. Count: {battlenetCookies.Count}");
+            Log($"Battle.net cookies saved during refresh. Count: {battlenetCookies.Count} ({battlenetCookies.Count(c => c.IsSession == true)} session-only)");
         }
         catch (Exception ex) {{ Log($"Cookie saving failed during refresh: {ex.Message}"); }}
     }

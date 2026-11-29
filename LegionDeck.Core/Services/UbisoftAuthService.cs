@@ -46,64 +46,7 @@ public class UbisoftAuthService : IAuthService
         catch { }
     }
 
-    public Task SignOutAsync()
-    {
-        var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
-        foreach (var f in new[] { "ubisoft_cookies.json", "ubisoft_status.txt" })
-        {
-            try { var p = Path.Combine(authTokensPath, f); if (File.Exists(p)) File.Delete(p); } catch { }
-        }
-
-        var tcs = new TaskCompletionSource<bool>();
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                var form = new Form { ShowInTaskbar = false, Opacity = 0, Width = 1, Height = 1 };
-                var web = new WebView2();
-                form.Controls.Add(web);
-                form.Load += async (_, _) =>
-                {
-                    try
-                    {
-                        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "WebView2");
-                        var env = await CoreWebView2Environment.CreateAsync(null, folder);
-                        await web.EnsureCoreWebView2Async(env);
-                        // Cookies alone weren't enough (device 29 Nov: still signed in after Sign out):
-                        // Ubisoft Connect keeps its session in site storage too. Clear everything for
-                        // Ubisoft's origins only, so EA/Steam sign-ins in the shared profile survive.
-                        var origins = new[] { "https://www.ubisoft.com", "https://ubisoft.com", "https://store.ubisoft.com",
-                            "https://connect.ubisoft.com", "https://account.ubisoft.com", "https://public-ubiservices.ubi.com",
-                            "https://ubiservices.ubi.com", "https://uss.ecom.ubi.com" };
-                        foreach (var origin in origins)
-                        {
-                            try
-                            {
-                                await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin",
-                                    JsonSerializer.Serialize(new { origin, storageTypes = "all" }));
-                            }
-                            catch (Exception ex) { LogStatic($"Clear storage for {origin} failed: {ex.Message}"); }
-                        }
-                        var cm = web.CoreWebView2.CookieManager;
-                        int deleted = 0;
-                        foreach (var c in await cm.GetCookiesAsync(null))
-                        {
-                            if (c.Domain.Contains("ubisoft.com", StringComparison.OrdinalIgnoreCase) || c.Domain.Contains("ubi.com", StringComparison.OrdinalIgnoreCase))
-                            { cm.DeleteCookie(c); deleted++; }
-                        }
-                        LogStatic($"Signed out of Ubisoft: cleared site data for {origins.Length} origins and {deleted} cookie(s).");
-                    }
-                    catch { }
-                    finally { tcs.TrySetResult(true); form.Close(); }
-                };
-                Application.Run(form);
-            }
-            catch { tcs.TrySetResult(false); }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        return tcs.Task;
-    }
+    public Task SignOutAsync() => StoreSignOut.SignOutAsync("Ubisoft");
 
     public Task<string?> LoginAsync()
     {
@@ -240,8 +183,41 @@ public class UbisoftLoginForm : Form
         catch (Exception ex) { Log($"USS call failed: {ex.Message}"); return null; }
     }
 
-    // The schema isn't documented: look for any object that names Ubisoft+ and is active.
+    // USS response (device 29 Nov): {"data":[{"status":"active","type":"uplayplus",
+    // "level":"premiumAnywhere","renewalDate":"…2026-02-18…","endedAt":null,…}]}. Alex's said
+    // "active" with a renewal date months in the past and the store says it ended, so a
+    // Ubisoft+ entry only counts if it's active AND its renewal/end date hasn't passed.
     private static string StatusFromUssJson(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var sub in data.EnumerateArray())
+                {
+                    string P(string n) => sub.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                    if (!P("type").Contains("uplayplus", StringComparison.OrdinalIgnoreCase) && !P("type").Contains("ubisoftplus", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!P("status").Equals("active", StringComparison.OrdinalIgnoreCase)) continue;
+                    DateTime? D(string n)
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(P(n), @"(\d{4})-(\d{2})-(\d{2})");
+                        return m.Success ? new DateTime(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)) : null;
+                    }
+                    var until = D("endedAt") ?? D("renewalDate");
+                    if (until.HasValue && until.Value.Date < DateTime.Today) continue;
+                    var level = P("level").ToLowerInvariant();
+                    return level.Contains("classic") ? "Ubisoft+ Classics" : level.Contains("premium") ? "Ubisoft+ Premium" : "Ubisoft+";
+                }
+                return "None";
+            }
+        }
+        catch { }
+        return StatusFromUssJsonLoose(json);
+    }
+
+    // Fallback for an unexpected shape: any active object naming Ubisoft+.
+    private static string StatusFromUssJsonLoose(string json)
     {
         string? found = null;
         void Walk(JsonElement el)
@@ -331,7 +307,9 @@ public class UbisoftLoginForm : Form
             // 2. Perform Scraping for Status. The Ubisoft+ tab loads after the page, so wait up to
             // ~10 s for it instead of reading a half-rendered page (device 29 Nov: no status found).
             string content = "";
-            for (int i = 0; i < 10; i++)
+            // With a session ticket the USS call below is the real answer, so don't wait for a
+            // Ubisoft+ section that the account pages don't have (it made the window linger ~10 s).
+            for (int i = 0; i < (_ubiTicket != null ? 1 : 10); i++)
             {
                 content = System.Text.RegularExpressions.Regex.Unescape(await _webView.ExecuteScriptAsync("document.body.innerText"));
                 if (content.Contains("Ubisoft+", StringComparison.OrdinalIgnoreCase) &&
