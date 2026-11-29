@@ -74,7 +74,7 @@
                       ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       ScrollViewer.VerticalScrollMode="Disabled" Visibility="Collapsed" UseSystemFocusVisuals="True" />
 
-            <TextBlock Text="Ready to play" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock x:Name="InstalledHeader" Text="Ready to play" FontSize="24" FontWeight="SemiBold" />
             <GridView x:Name="InstalledGrid" ItemTemplate="{StaticResource GameTileTemplate}" ItemsPanel="{StaticResource HorizontalPanel}"
                       SelectionMode="None" IsItemClickEnabled="True" ItemClick="Tile_ItemClick"
                       ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto"

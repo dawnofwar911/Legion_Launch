@@ -34,6 +34,14 @@ public sealed partial class HomePage : Page
         InstalledGrid.ItemsSource = _installed;
         _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
         PlayHistoryService.Instance.Changed += () => DispatcherQueue.TryEnqueue(async () => await LoadGamesAsync());
+
+        // Device 29 Nov: after scrolling down, Up from a tile jumped to the tab bar and the page
+        // stayed scrolled. Route Up from the rows back through the page, and scroll to the top
+        // when the hero (or strip) gets focus.
+        RecentGrid.XYFocusUp = HeroPlayButton;
+        HeroPlayButton.GotFocus += (_, _) => PageScroll.ChangeView(null, 0, null);
+        RecentGrid.GotFocus += (_, _) => BringIntoViewOf(RecentHeader);
+        InstalledGrid.GotFocus += (_, _) => BringIntoViewOf(InstalledHeader);
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -60,6 +68,16 @@ public sealed partial class HomePage : Page
         });
     }
 
+    private void BringIntoViewOf(UIElement header)
+    {
+        try
+        {
+            var y = header.TransformToVisual((UIElement)PageScroll.Content).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            PageScroll.ChangeView(null, Math.Max(0, y - 12), null);
+        }
+        catch { }
+    }
+
     private LibraryGameViewModel ToViewModel(LocalLibraryService.InstalledGame g)
     {
         var vm = new LibraryGameViewModel(g);
@@ -84,6 +102,7 @@ public sealed partial class HomePage : Page
             _recent.Clear();
             foreach (var (_, g) in recent.Skip(1)) _recent.Add(ToViewModel(g));
             RecentHeader.Visibility = RecentGrid.Visibility = _recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            InstalledGrid.XYFocusUp = _recent.Count > 0 ? RecentGrid : HeroPlayButton;
 
             var recentKeys = recent.Select(r => $"{r.Item2.Source}|{r.Item2.Id}").ToHashSet();
             _installed.Clear();
@@ -164,7 +183,8 @@ public sealed partial class HomePage : Page
             if (s == null)
             {
                 ModeText.Text = "GoTweaks off";
-                TdpText.Text = TempText.Text = FanText.Text = "—";
+                TdpText.Text = FanText.Text = "—";
+                TempText.Text = CpuLoad.Read() is int l ? $"{l}% load" : "—";
                 return;
             }
             ModeText.Text = s.PerformanceMode switch
@@ -175,11 +195,30 @@ public sealed partial class HomePage : Page
             };
             TdpText.Text = s.CurrentTdpWatts is double w ? $"{w:0} W"
                          : s.TdpSlowWatts is int slow ? $"{slow} W limit" : "—";
-            // GoTweaks only reads the CPU temperature while its fan page is open.
-            TempText.Text = s.CpuTempC is int t ? $"{t} °C" : "—";
+            // GoTweaks only reads the CPU temperature while its fan page is open, so fall back
+            // to CPU load (device 29 Nov: the CPU box was always "—").
+            TempText.Text = s.CpuTempC is int t ? $"{t} °C" : CpuLoad.Read() is int load ? $"{load}% load" : "—";
             FanText.Text = s.FanRpm is int rpm ? $"{rpm} rpm" : "—";
         }
         catch (Exception ex) { Log($"Status refresh failed: {ex.Message}"); }
+    }
+
+    /// <summary>System-wide CPU load from GetSystemTimes deltas (no admin, no extra packages).</summary>
+    private static class CpuLoad
+    {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+        private static long _idle, _total;
+
+        public static int? Read()
+        {
+            if (!GetSystemTimes(out var idle, out var kernel, out var user)) return null;
+            var total = kernel + user; // kernel time includes idle
+            var dIdle = idle - _idle; var dTotal = total - _total;
+            _idle = idle; _total = total;
+            if (dTotal <= 0) return null;
+            return (int)Math.Round(100.0 * (dTotal - dIdle) / dTotal);
+        }
     }
 
     private static void Log(string message)
