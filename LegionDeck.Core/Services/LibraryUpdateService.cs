@@ -53,7 +53,12 @@ public class LibraryUpdateService
                 try
                 {
                     var items = await _steamService.GetOwnedGamesAsync();
-                    var list = items.Select(i => new LocalLibraryService.InstalledGame { Id = i.AppId.ToString(), Name = i.Name, Source = "Steam", IsInstalled = false }).ToList();
+                    var list = items.Select(i => new LocalLibraryService.InstalledGame
+                    {
+                        Id = i.AppId.ToString(), Name = i.Name, Source = "Steam", IsInstalled = false,
+                        PlaytimeMinutes = i.PlaytimeMinutes,
+                        LastPlayedUtc = i.LastPlayedUnix > 0 ? DateTimeOffset.FromUnixTimeSeconds(i.LastPlayedUnix).UtcDateTime : null
+                    }).ToList();
                     _localService.UpdateInstallationStatus(list, localGames);
                     await _cacheService.SaveLibraryAsync("Steam", list);
                 } catch (Exception ex) { 

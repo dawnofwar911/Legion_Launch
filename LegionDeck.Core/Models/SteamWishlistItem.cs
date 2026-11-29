@@ -3,6 +3,9 @@ namespace LegionDeck.Core.Models;
 public class SteamWishlistItem
 {
     public int AppId { get; set; }
+    // From IPlayerService.GetOwnedGames (owned library only).
+    public int PlaytimeMinutes { get; set; }
+    public long LastPlayedUnix { get; set; }
     public string? SteamAppId { get; set; } // Generic ID field for Store/Handheld linking
     public string Name { get; set; } = string.Empty;
     public List<string> PlainIds { get; set; } = new List<string>();
