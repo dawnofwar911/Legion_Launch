@@ -90,14 +90,14 @@ public class UbisoftLoginForm : Form
         // If scraping has already successfully occurred, just complete the task and close the form.
         if (_hasScrapedSuccessfully)
         {
-            Console.WriteLine("[DEBUG] PerformScrapingAndCloseForm: Automated scraping previously triggered and completed. Closing form.");
+            Log("[DEBUG] PerformScrapingAndCloseForm: Automated scraping previously triggered and completed. Closing form.");
             _tcs.TrySetResult("UbisoftLoggedIn");
             this.Close();
             return;
         }
 
-        Console.WriteLine($"[DEBUG] PerformScrapingAndCloseForm: Started. Initiating new scrape.");
-        Console.WriteLine($"[DEBUG] PerformScrapingAndCloseForm: Current URL when started: {_webView.Source.ToString()}");
+        Log($"[DEBUG] PerformScrapingAndCloseForm: Started. Initiating new scrape.");
+        Log($"[DEBUG] PerformScrapingAndCloseForm: Current URL when started: {_webView.Source.ToString()}");
         
         string? resultStatus = "UbisoftLoggedIn"; // Assume success initially
 
@@ -107,11 +107,11 @@ public class UbisoftLoginForm : Form
             string targetUrl = "https://store.ubisoft.com/uk/my-account#account-ubisoftplus";
             if (! _webView.Source.ToString().StartsWith(targetUrl, StringComparison.OrdinalIgnoreCase))
             {
-                Console.WriteLine($"[DEBUG] Navigating to target URL: {targetUrl}");
+                Log($"[DEBUG] Navigating to target URL: {targetUrl}");
                 _webView.Source = new Uri(targetUrl);
                 // Wait for navigation to complete
                 await Task.Delay(5000); // Give ample time for new page load and redirects
-                Console.WriteLine($"[DEBUG] Navigated to: {_webView.Source.ToString()}");
+                Log($"[DEBUG] Navigated to: {_webView.Source.ToString()}");
             }
 
             // Wait for potential page refresh/dynamic content to load after user login
@@ -131,15 +131,15 @@ public class UbisoftLoginForm : Form
             var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
             Directory.CreateDirectory(authTokensPath);
             var ubisoftCookiesPath = Path.Combine(authTokensPath, "ubisoft_cookies.json");
-            Console.WriteLine($"[DEBUG] Attempting to save Ubisoft cookies to: {ubisoftCookiesPath}");
+            Log($"[DEBUG] Attempting to save Ubisoft cookies to: {ubisoftCookiesPath}");
             await SecureTokenStore.WriteAllTextAsync(ubisoftCookiesPath, json);
-            Console.WriteLine($"[DEBUG] Ubisoft cookies saved successfully to {ubisoftCookiesPath}");
+            Log($"[DEBUG] Ubisoft cookies saved successfully to {ubisoftCookiesPath}");
             
             // 2. Perform Scraping for Status
             string content = await _webView.ExecuteScriptAsync("document.body.textContent");
             content = System.Text.RegularExpressions.Regex.Unescape(content);
             
-            Console.WriteLine($"[Debug Scrape] Scrape Final URL: {_webView.Source.ToString()}");
+            Log($"[Debug Scrape] Scrape Final URL: {_webView.Source.ToString()}");
 
             string status = "None";
 
@@ -178,20 +178,20 @@ public class UbisoftLoginForm : Form
             }
 
             var ubisoftStatusPath = Path.Combine(authTokensPath, "ubisoft_status.txt");
-            Console.WriteLine($"[DEBUG] Attempting to save Ubisoft status to: {ubisoftStatusPath}");
+            Log($"[DEBUG] Attempting to save Ubisoft status to: {ubisoftStatusPath}");
             await SecureTokenStore.WriteAllTextAsync(ubisoftStatusPath, status);
-            Console.WriteLine($"[DEBUG] Ubisoft status saved successfully to {ubisoftStatusPath}");
+            Log($"[DEBUG] Ubisoft status saved successfully to {ubisoftStatusPath}");
             _hasScrapedSuccessfully = true; // Set flag ONLY after successful file writes
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Error FinalizeAuth] Exception caught: {ex.Message}");
+            Log($"[Error FinalizeAuth] Exception caught: {ex.Message}");
             resultStatus = null; // Indicate failure
             _tcs.TrySetException(ex); // Set exception to task completion source
         }
         finally
         {
-            Console.WriteLine($"[DEBUG] PerformScrapingAndCloseForm: Completed.");
+            Log($"[DEBUG] PerformScrapingAndCloseForm: Completed.");
             _tcs.TrySetResult(resultStatus); // Set task result
             this.Close(); // Close the form
         }
@@ -199,13 +199,25 @@ public class UbisoftLoginForm : Form
 
 
 
-    private async void UbisoftLoginForm_FormClosing(object? sender, FormClosingEventArgs e)
+    private void UbisoftLoginForm_FormClosing(object? sender, FormClosingEventArgs e)
     {
-        // Only trigger scraping if the task hasn't been completed yet by other means
-        if (_tcs.Task.Status == TaskStatus.WaitingForActivation || _tcs.Task.Status == TaskStatus.Running)
+        // Closed by the user before sign-in finished: report "not signed in" instead of
+        // scraping a half-loaded page from inside the close (which re-entered Close()).
+        if (!_tcs.Task.IsCompleted)
         {
-            await PerformScrapingAndCloseForm();
+            Log("Ubisoft login window closed before sign-in completed.");
+            _tcs.TrySetResult(null);
         }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftLogin] {message}\n");
+        }
+        catch { }
     }
 
 
@@ -245,7 +257,7 @@ public class UbisoftLoginForm : Form
     {
         if (e.IsSuccess && !_hasScrapedSuccessfully)
         {
-            Console.WriteLine($"[DEBUG] WebView_NavigationCompleted: Navigated successfully to {_webView.Source.ToString()}");
+            Log($"[DEBUG] WebView_NavigationCompleted: Navigated successfully to {_webView.Source.ToString()}");
             
             // Give the page a moment to render dynamic content after navigation
             await Task.Delay(2000); 
@@ -267,21 +279,34 @@ public class UbisoftLoginForm : Form
             ";
 
             string result = await _webView.ExecuteScriptAsync(script);
-            bool isLoggedIn = bool.Parse(result);
+            bool isLoggedIn = bool.TryParse(result, out var domSaysIn) && domSaysIn;
+
+            // The DOM selectors above are from an older store layout and stopped matching, so the
+            // window never noticed you'd signed in (device 29 Nov). Being back on the store's
+            // my-account page (signed-out users are sent to connect.ubisoft.com) is enough.
+            var url = _webView.Source;
+            if (!isLoggedIn && url.Host.Equals("store.ubisoft.com", StringComparison.OrdinalIgnoreCase)
+                && url.AbsolutePath.Contains("my-account", StringComparison.OrdinalIgnoreCase))
+            {
+                var signInPrompt = await _webView.ExecuteScriptAsync(
+                    "(document.body.innerText || '').toLowerCase().includes('log in') && !(document.body.innerText || '').toLowerCase().includes('log out')");
+                isLoggedIn = !(bool.TryParse(signInPrompt, out var prompt) && prompt);
+            }
+            Log($"Navigation to {url}: signed in = {isLoggedIn}");
 
             if (isLoggedIn)
             {
-                Console.WriteLine("[DEBUG] Logged-in state detected, preparing to trigger scraping via PerformScrapingAndCloseForm.");
+                Log("[DEBUG] Logged-in state detected, preparing to trigger scraping via PerformScrapingAndCloseForm.");
                 await PerformScrapingAndCloseForm();
             }
             else
             {
-                Console.WriteLine("[DEBUG] Logged-in state not yet detected or page not ready for scraping.");
+                Log("[DEBUG] Logged-in state not yet detected or page not ready for scraping.");
             }
         }
         else if (!e.IsSuccess)
         {
-            Console.WriteLine($"[Debug] WebView2 Navigation Failed: URL={_webView.Source.ToString()}, Status={e.WebErrorStatus}");
+            Log($"[Debug] WebView2 Navigation Failed: URL={_webView.Source.ToString()}, Status={e.WebErrorStatus}");
         }
     }
 

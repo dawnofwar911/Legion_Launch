@@ -22,6 +22,29 @@
                 </StackPanel>
 
                 <StackPanel Spacing="8">
+                    <TextBlock Text="My subscriptions" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Auto-detect where possible. Game Pass can't be detected reliably, so set it here." Opacity="0.7" TextWrapping="Wrap" />
+                    <ComboBox x:Name="XboxSubCombo" Header="Xbox Game Pass" Width="320" SelectionChanged="SubCombo_SelectionChanged" Tag="XBOX" UseSystemFocusVisuals="True">
+                        <x:String>Auto</x:String>
+                        <x:String>None</x:String>
+                        <x:String>PC Game Pass</x:String>
+                        <x:String>Xbox Game Pass Ultimate</x:String>
+                    </ComboBox>
+                    <ComboBox x:Name="EaSubCombo" Header="EA Play" Width="320" SelectionChanged="SubCombo_SelectionChanged" Tag="EA" UseSystemFocusVisuals="True">
+                        <x:String>Auto</x:String>
+                        <x:String>None</x:String>
+                        <x:String>EA Play</x:String>
+                        <x:String>EA Play Pro</x:String>
+                    </ComboBox>
+                    <ComboBox x:Name="UbiSubCombo" Header="Ubisoft+" Width="320" SelectionChanged="SubCombo_SelectionChanged" Tag="UBISOFT" UseSystemFocusVisuals="True">
+                        <x:String>Auto</x:String>
+                        <x:String>None</x:String>
+                        <x:String>Ubisoft+ Classics</x:String>
+                        <x:String>Ubisoft+ Premium</x:String>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="8">
                     <TextBlock Text="IsThereAnyDeal (ITAD) API Key" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <PasswordBox x:Name="ItadKeyBox" PlaceholderText="Enter ITAD Key" Width="400" HorizontalAlignment="Left" PasswordRevealMode="Hidden" UseSystemFocusVisuals="True" />
                 </StackPanel>

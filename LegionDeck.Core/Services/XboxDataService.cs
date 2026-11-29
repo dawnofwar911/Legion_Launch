@@ -20,7 +20,7 @@ public class XboxDataService
         try
         {
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
-            File.AppendAllText(path, "{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [XboxDataService] {message}\n");
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [XboxDataService] {message}\n");
         }
         catch {{ }}
     }
