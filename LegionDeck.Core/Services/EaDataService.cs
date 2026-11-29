@@ -211,7 +211,7 @@ public class EaDataService
         var token = await GetAuthTokenAsync();
         if (string.IsNullOrEmpty(token)) return "Not signed in";
 
-        const string query = "query{me{subscriptions{level status end}}}";
+        const string query = "query{me{subscriptions{level status end type platform}}}";
         for (int attempt = 0; attempt < 2; attempt++)
         {
             try
@@ -235,15 +235,21 @@ public class EaDataService
                     return "Unknown";
                 }
 
+                string? best = null;
                 foreach (var sub in subs.EnumerateArray())
                 {
-                    var status = sub.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "";
-                    if (!status.StartsWith("ACTIVE", StringComparison.OrdinalIgnoreCase)) continue;
-                    var level = sub.TryGetProperty("level", out var lv) ? (lv.GetString() ?? "").ToLowerInvariant() : "";
-                    Log($"[Subscriptions] Active EA subscription: level={level}");
-                    return level == "premium" ? "EA Play Pro" : "EA Play";
+                    string P(string name) => sub.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                    var status = P("status"); var level = P("level").ToLowerInvariant(); var end = P("end");
+                    Log($"[Subscriptions] EA subscription: level={level} status={status} end={end} type={P("type")} platform={P("platform")}");
+
+                    // Device 29 Nov: "ACTIVE" alone wasn't enough (reported EA Play when Alex had none),
+                    // so also require an end date that hasn't passed, and ignore anything not exactly active.
+                    if (!status.Equals("ACTIVE", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (DateTimeOffset.TryParse(end, out var endAt) && endAt < DateTimeOffset.UtcNow) continue;
+                    if (level == "premium") return "EA Play Pro";
+                    best = "EA Play";
                 }
-                return "None";
+                return best ?? "None";
             }
             catch (Exception ex)
             {

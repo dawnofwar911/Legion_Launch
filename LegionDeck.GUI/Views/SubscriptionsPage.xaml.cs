@@ -48,13 +48,14 @@ public sealed partial class SubscriptionsPage : Page
 
         await Task.WhenAll(xboxTask, eaTask, ubiTask);
 
-        var xboxStatus = xboxTask.Result;
-        var eaStatus = eaTask.Result;
-        var ubiStatus = ubiTask.Result;
+        // Settings > My subscriptions wins over detection (Game Pass can't be detected reliably).
+        var (xboxStatus, xboxManual) = App.Config.ResolveSubscription("XBOX", xboxTask.Result);
+        var (eaStatus, eaManual) = App.Config.ResolveSubscription("EA", eaTask.Result);
+        var (ubiStatus, ubiManual) = App.Config.ResolveSubscription("UBISOFT", ubiTask.Result);
 
-        XboxStatusText.Text = xboxStatus;
-        EaStatusText.Text = eaStatus;
-        UbiStatusText.Text = ubiStatus;
+        XboxStatusText.Text = xboxManual ? $"{xboxStatus} (set in Settings)" : xboxStatus;
+        EaStatusText.Text = eaManual ? $"{eaStatus} (set in Settings)" : eaStatus;
+        UbiStatusText.Text = ubiManual ? $"{ubiStatus} (set in Settings)" : ubiStatus;
 
         // Only confirmed statuses count; "Unknown ..." and "Not signed in" never unlock matches.
         bool hasGP = xboxStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";

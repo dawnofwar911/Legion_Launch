@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using LegionDeck.Core.Services;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace LegionDeck.GUI.Views;
@@ -61,7 +62,24 @@ public sealed partial class SettingsPage : Page
         FullscreenToggle.IsOn = App.Config.StartFullscreen;
         using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))
             AutostartToggle.IsOn = key?.GetValue("LegionDeck") != null;
+        LoadSubscriptionCombos();
         _loadingToggles = false;
+    }
+
+    private void LoadSubscriptionCombos()
+    {
+        foreach (var combo in new[] { XboxSubCombo, EaSubCombo, UbiSubCombo })
+        {
+            var value = App.Config.GetSubscriptionOverride((string)combo.Tag) ?? "Auto";
+            combo.SelectedItem = combo.Items.OfType<string>().FirstOrDefault(i => i == value) ?? "Auto";
+        }
+    }
+
+    private void SubCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingToggles) return;
+        if (sender is ComboBox combo && combo.SelectedItem is string value)
+            App.Config.SetSubscriptionOverride((string)combo.Tag, value);
     }
 
     private void FullscreenToggle_Toggled(object sender, RoutedEventArgs e)
@@ -157,9 +175,9 @@ public sealed partial class SettingsPage : Page
         {
             var result = await _ubisoftAuth.LoginAsync();
             if (result == "UbisoftLoggedIn")
-            {
-                ShowInfoBar("Ubisoft", "Successfully authenticated with Ubisoft+.", InfoBarSeverity.Success);
-            }
+                ShowInfoBar("Ubisoft", "Signed in to Ubisoft.", InfoBarSeverity.Success);
+            else
+                ShowInfoBar("Ubisoft", "Sign-in wasn't completed. Try again, or check startup.log for [UbisoftLogin] lines.", InfoBarSeverity.Warning);
         }
         catch (Exception ex)
         {

@@ -210,13 +210,13 @@ public sealed partial class WishlistPage : Page
             Wishlist.Clear(); // Clear old items only after successful fetch
             var processedItems = new ConcurrentBag<SteamWishlistItemViewModel>();
             
-            var gpStatus = await _xboxData.GetGamePassSubscriptionDetailsAsync();
+            var gpStatus = App.Config.ResolveSubscription("XBOX", await _xboxData.GetGamePassSubscriptionDetailsAsync()).Status;
             bool hasGP = gpStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";
             
-            var eaStatus = await _eaData.GetEaPlaySubscriptionDetailsAsync();
+            var eaStatus = App.Config.ResolveSubscription("EA", await _eaData.GetEaPlaySubscriptionDetailsAsync()).Status;
             bool hasEA = eaStatus is "EA Play" or "EA Play Pro";
 
-            var ubiStatus = await _ubisoftData.GetUbisoftPlusSubscriptionDetailsAsync();
+            var ubiStatus = App.Config.ResolveSubscription("UBISOFT", await _ubisoftData.GetUbisoftPlusSubscriptionDetailsAsync()).Status;
             bool hasUbi = ubiStatus.StartsWith("Ubisoft+");
 
             // Fetch EA lists once per sync
