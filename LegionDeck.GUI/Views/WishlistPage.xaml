@@ -43,40 +43,35 @@
                   GettingFocus="WishlistGridView_GettingFocus">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
-                    <Grid Width="180" Height="340" Margin="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
-                        <StackPanel Padding="0" Spacing="0">
-                            <Grid Height="240" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="8,8,0,0">
-                                <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill" />
-                            </Grid>
-                            <StackPanel Padding="10" Spacing="4">
-                                <TextBlock Text="{x:Bind Name}" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Background="#FF171A21" HorizontalAlignment="Left" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                                        <TextBlock Text="Steam" FontSize="10" Foreground="White" FontWeight="Bold" />
-                                    </Border>
-                                </Grid>
-                                <TextBlock Text="{x:Bind AccessStatus}" Visibility="{x:Bind AccessVisibility}" Foreground="Green" FontWeight="Bold" FontSize="11" />
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <Border Background="DarkGreen" CornerRadius="4" Padding="4,1" Visibility="{x:Bind GamePassVisibility}">
-                                        <TextBlock Text="GP" FontSize="9" Foreground="White" />
-                                    </Border>
-                                    <Border Background="Red" CornerRadius="4" Padding="4,1" Visibility="{x:Bind EaPlayVisibility}">
-                                        <TextBlock Text="EA" FontSize="9" Foreground="White" />
-                                    </Border>
-                                    <Border Background="#FF8E0000" CornerRadius="4" Padding="4,1" Visibility="{x:Bind EaPlayProVisibility}">
-                                        <TextBlock Text="PRO" FontSize="9" Foreground="White" />
-                                    </Border>
-                                    <Border Background="Blue" CornerRadius="4" Padding="4,1" Visibility="{x:Bind UbisoftPlusVisibility}">
-                                        <TextBlock Text="U+" FontSize="9" Foreground="White" />
-                                    </Border>
-                                </StackPanel>
-                            </StackPanel>
+                    <StackPanel Width="200" Margin="6" Spacing="6">
+                        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                            <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill" />
+                            <!-- Already playable with your subscriptions -->
+                            <Border Background="#E6107C10" VerticalAlignment="Bottom" Padding="8,6" Visibility="{x:Bind AccessVisibility}">
+                                <TextBlock Text="Included with your subscription" Foreground="White" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+                            </Border>
+                            <Border Background="#FFE4002B" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3" Visibility="{x:Bind CutVisibility}">
+                                <TextBlock Text="{x:Bind CutText}" Foreground="White" FontWeight="Bold" FontSize="13" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
+                        <TextBlock Text="{x:Bind PriceText}" Visibility="{x:Bind PriceVisibility}" FontSize="13" Opacity="0.85" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="Lowest price ever" Visibility="{x:Bind LowestEverVisibility}" Foreground="#FF2ECC71" FontWeight="SemiBold" FontSize="12" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Border Background="#FF107C10" CornerRadius="4" Padding="6,2" Visibility="{x:Bind GamePassVisibility}">
+                                <TextBlock Text="Game Pass" FontSize="11" Foreground="White" />
+                            </Border>
+                            <Border Background="#FFE4002B" CornerRadius="4" Padding="6,2" Visibility="{x:Bind EaPlayVisibility}">
+                                <TextBlock Text="EA Play" FontSize="11" Foreground="White" />
+                            </Border>
+                            <Border Background="#FF8E0000" CornerRadius="4" Padding="6,2" Visibility="{x:Bind EaPlayProVisibility}">
+                                <TextBlock Text="EA Pro" FontSize="11" Foreground="White" />
+                            </Border>
+                            <Border Background="#FF0070FF" CornerRadius="4" Padding="6,2" Visibility="{x:Bind UbisoftPlusVisibility}">
+                                <TextBlock Text="Ubisoft+" FontSize="11" Foreground="White" />
+                            </Border>
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>

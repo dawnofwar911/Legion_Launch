@@ -26,6 +26,21 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
     public Visibility EaPlayProVisibility => IsOnEaPlayPro ? Visibility.Visible : Visibility.Collapsed;
     public Visibility UbisoftPlusVisibility => IsOnUbisoftPlus ? Visibility.Visible : Visibility.Collapsed;
     
+    // Cheapest current deal from IsThereAnyDeal (set during sync, cached with the item).
+    public decimal? BestPrice { get; set; }
+    public string? PriceCurrency { get; set; }
+    public int PriceCut { get; set; }
+    public string? PriceShop { get; set; }
+    public decimal? HistoricalLow { get; set; }
+
+    public string PriceText => BestPrice is decimal p
+        ? (PriceCurrency == "GBP" ? $"£{p:0.00}" : $"{p:0.00} {PriceCurrency}") + (string.IsNullOrEmpty(PriceShop) ? "" : $" at {PriceShop}")
+        : "";
+    public Visibility PriceVisibility => BestPrice.HasValue && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
+    public string CutText => PriceCut > 0 ? $"-{PriceCut}%" : "";
+    public Visibility CutVisibility => PriceCut > 0 && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility LowestEverVisibility => BestPrice.HasValue && HistoricalLow.HasValue && HistoricalLow > 0 && BestPrice <= HistoricalLow && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
+
     public string AccessStatus => UserHasAccess ? "FREE TO PLAY" : "";
     public Visibility AccessVisibility => UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
 }
