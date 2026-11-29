@@ -44,6 +44,15 @@
         <!-- Filter Chips Bar -->
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="12,0,12,12">
             <StackPanel Orientation="Horizontal" Spacing="8">
+                <StackPanel.Resources>
+                    <Style TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                        <Setter Property="MinHeight" Value="40" />
+                        <Setter Property="FontSize" Value="15" />
+                        <Setter Property="Padding" Value="16,6" />
+                        <Setter Property="CornerRadius" Value="20" />
+                        <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    </Style>
+                </StackPanel.Resources>
                 <TextBlock Text="Filters:" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,8,0" Opacity="0.6"/>
                 
                 <!-- Status Filters -->
@@ -84,40 +93,30 @@
                   GettingFocus="LibraryGridView_GettingFocus">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:LibraryGameViewModel">
-                    <Grid Width="180" Height="380" Margin="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
-                        <Grid.ContextFlyout>
+                    <!-- Handheld-sized tile: big 2:3 cover with the store badge on it, name below. -->
+                    <StackPanel Width="200" Margin="6" Spacing="6">
+                        <StackPanel.ContextFlyout>
                             <MenuFlyout>
                                 <MenuFlyoutItem Text="Hide Game" Click="HideGame_Click" Icon="HideBcc" />
                             </MenuFlyout>
-                        </Grid.ContextFlyout>
-                        <StackPanel Padding="0" Spacing="0">
-                            <!-- 2:3 Aspect Ratio for Steam Artwork (180x270) -->
-                            <Grid Height="270" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="8,8,0,0">
-                                <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" 
-                                       Stretch="Uniform" 
-                                       VerticalAlignment="Center" 
-                                       HorizontalAlignment="Center"
-                                       ImageFailed="Image_ImageFailed" />
-                            </Grid>
-                            
-                            <StackPanel Padding="10" Spacing="4">
-                                <!-- Allow 2 lines for names -->
-                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontWeight="Bold" 
-                                           TextWrapping="Wrap" MaxLines="2" Height="40"
-                                           TextTrimming="CharacterEllipsis" FontSize="13" />
-                                
-                                <TextBlock Text="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusTextConverter}}" 
-                                           Foreground="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusColorConverter}}" 
-                                           FontWeight="ExtraBold" FontSize="11" Margin="0,0,0,4" />
-                                
-                                <Grid>
-                                    <Border Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}" HorizontalAlignment="Left" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind Source}" FontSize="10" Foreground="White" FontWeight="Bold" />
-                                    </Border>
-                                </Grid>
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
+                        </StackPanel.ContextFlyout>
+                        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" Opacity="0.5" FontSize="16" />
+                            <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   ImageFailed="Image_ImageFailed" />
+                            <Border Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3">
+                                <TextBlock Text="{x:Bind Source}" FontSize="12" Foreground="White" FontWeight="SemiBold" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="15"
+                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Height="42" />
+                        <TextBlock Text="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusTextConverter}}"
+                                   Foreground="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusColorConverter}}"
+                                   FontWeight="SemiBold" FontSize="12" />
+                    </StackPanel>
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>
