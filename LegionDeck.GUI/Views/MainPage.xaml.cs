@@ -80,6 +80,23 @@ public sealed partial class MainPage : Page
                     case Services.GamepadService.GamepadButton.A:
                         if (EnsureFocusInPopup()) break;
                         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
+
+                        // Drop-downs have no Invoke/Toggle pattern, so A did nothing on them
+                        // (Settings > My subscriptions, device 29 Nov). Open on A; pick on A.
+                        if (focused is ComboBox combo)
+                        {
+                            combo.IsDropDownOpen = !combo.IsDropDownOpen;
+                            break;
+                        }
+                        if (focused is ComboBoxItem comboItem &&
+                            ItemsControl.ItemsControlFromItemContainer(comboItem) is ComboBox owner)
+                        {
+                            owner.SelectedItem = owner.ItemFromContainer(comboItem);
+                            owner.IsDropDownOpen = false;
+                            owner.Focus(FocusState.Keyboard);
+                            break;
+                        }
+
                         if (focused is UIElement ui)
                         {
                             var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(ui);
@@ -103,6 +120,14 @@ public sealed partial class MainPage : Page
                                 if (select != null)
                                 {
                                     select.Select();
+                                    return;
+                                }
+
+                                var expand = peer.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.ExpandCollapse) as Microsoft.UI.Xaml.Automation.Provider.IExpandCollapseProvider;
+                                if (expand != null)
+                                {
+                                    if (expand.ExpandCollapseState == Microsoft.UI.Xaml.Automation.ExpandCollapseState.Collapsed) expand.Expand();
+                                    else expand.Collapse();
                                     return;
                                 }
                             }
