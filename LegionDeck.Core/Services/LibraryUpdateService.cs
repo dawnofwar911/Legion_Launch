@@ -23,6 +23,9 @@ public class LibraryUpdateService
         _steamService = new SteamLibraryService(new ConfigService());
     }
 
+    /// <summary>Set by an explicit Sync or Battle.net sign-in so Battle.net refreshes too.</summary>
+    public static bool ForceBattleNet { get; set; }
+
     public static void ResetUpdateFlag()
     {
         _hasUpdated = false;
@@ -234,22 +237,50 @@ public class LibraryUpdateService
             }
 
             // 6. Battle.net
+            // Battle.net asks for your password again before showing the games list (step-up
+            // auth; long-lived cookies don't help, 29 Nov). So don't hit it at every start:
+            // use the saved list, and refresh only when asked (Sync / signing in) or monthly.
             if (source == null || source.Equals("Battle.net", StringComparison.OrdinalIgnoreCase))
             {
-                try
+                var lastSaved = _cacheService.GetLastSavedUtc("Battle.net");
+                bool interactive = ForceBattleNet || source != null;
+                bool due = interactive || lastSaved == null || DateTime.UtcNow - lastSaved.Value > TimeSpan.FromDays(30);
+                ForceBattleNet = false;
+
+                if (!due)
                 {
-                    Log("Starting Battle.net Library Sync...");
-                    var bnetService = new BattleNetLibraryService(new ConfigService());
-                    var list = await bnetService.GetOwnedGamesAsync();
-                    _localService.UpdateInstallationStatus(list, localGames);
-                    await _cacheService.SaveLibraryAsync("Battle.net", list);
-                    Log($"Battle.net Sync Complete. Found {list.Count} games.");
-                } catch (UnauthorizedAccessException) {
-                    Log("Battle.net session expired.");
-                    LastErrors["Battle.net"] = "Session expired. Please log in again from Settings.";
-                } catch (Exception ex) { 
-                    Log($"Battle.net Sync Error: {ex.Message}"); 
-                    LastErrors["Battle.net"] = ex.Message;
+                    Log($"Battle.net: using saved list from {lastSaved:yyyy-MM-dd} (refreshes when you press Sync, or monthly).");
+                }
+                else
+                {
+                    try
+                    {
+                        Log("Starting Battle.net Library Sync...");
+                        var bnetService = new BattleNetLibraryService(new ConfigService());
+                        List<LocalLibraryService.InstalledGame> list;
+                        try
+                        {
+                            list = await bnetService.GetOwnedGamesAsync();
+                        }
+                        catch (UnauthorizedAccessException) when (interactive)
+                        {
+                            // You asked for it: show the sign-in window (Battle.net remembers the
+                            // account, so it's usually just the password) and try once more.
+                            Log("Battle.net wants the password again; opening sign-in.");
+                            var login = await new BattleNetAuthService().LoginAsync();
+                            if (login != "BattleNetLoggedIn") throw new UnauthorizedAccessException("Battle.net sign-in was cancelled.");
+                            list = await bnetService.GetOwnedGamesAsync();
+                        }
+                        _localService.UpdateInstallationStatus(list, localGames);
+                        await _cacheService.SaveLibraryAsync("Battle.net", list);
+                        Log($"Battle.net Sync Complete. Found {list.Count} games.");
+                    } catch (UnauthorizedAccessException) {
+                        Log("Battle.net session expired; keeping the saved list.");
+                        LastErrors["Battle.net"] = "Session expired. Please log in again from Settings.";
+                    } catch (Exception ex) { 
+                        Log($"Battle.net Sync Error: {ex.Message}"); 
+                        LastErrors["Battle.net"] = ex.Message;
+                    }
                 }
             }
 

@@ -98,6 +98,7 @@ public sealed partial class LibraryPage : Page
         if (_isSyncing) return;
         Log("Force Refresh Requested.");
         LibraryUpdateService.ResetUpdateFlag();
+        LibraryUpdateService.ForceBattleNet = true; // you pressed Sync: include Battle.net
         await RefreshLibraryAsync(forceUpdate: true);
     }
 
