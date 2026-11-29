@@ -37,6 +37,9 @@ Installing under Program Files is also what lets the GoTweaks helper trust Legio
 - It opens full screen by default (F11 or Settings toggles it). Controller: LB/RB switch tabs, LT/RT page, A select, B back, Y search, X quick play, Menu opens the system menu (desktop, full screen, quit). Power, TDP and display settings live in the GoTweaks Game Bar widget.
 - **Xbox mode home app:** Windows only lists OEM-approved apps there. Until LegionDeck is packaged for it, use [OmniConsole](https://github.com/8bit2qubit/OmniConsole): add `C:\Program Files\LegionDeck\LegionDeck.GUI.exe` as a custom platform and pick it as the platform to launch.
 
+## API keys
+Only a **Steam Web API key** is worth adding (Settings), so LegionDeck can read your Steam library even if your game details are private. Artwork (SteamGridDB), prices/subscriptions (IsThereAnyDeal) and descriptions (IGDB) go through LegionDeck's proxy, a Supabase Edge Function in `proxy/supabase/functions/legiondeck-proxy`, which holds those keys server-side. You can still enter your own under Settings > Advanced.
+
 ## CLI
 ```powershell
 & "C:\Program Files\LegionDeck\LegionDeck.CLI.exe" gotweaks-status       # live mode/TDP/fan from GoTweaks
