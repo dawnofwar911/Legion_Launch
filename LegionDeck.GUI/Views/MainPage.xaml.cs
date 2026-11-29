@@ -166,7 +166,8 @@ public sealed partial class MainPage : Page
     {
         var pageType = e.SourcePageType;
         string? tag = null;
-        if (pageType == typeof(LibraryPage)) tag = "Library";
+        if (pageType == typeof(HomePage)) tag = "Home";
+        else if (pageType == typeof(LibraryPage)) tag = "Library";
         else if (pageType == typeof(WishlistPage)) tag = "Wishlist";
         else if (pageType == typeof(SubscriptionsPage)) tag = "Subscriptions";
         else if (pageType == typeof(SettingsPage)) tag = "Settings";
@@ -187,10 +188,11 @@ public sealed partial class MainPage : Page
     {
         foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
         {
-            if (item.Tag?.ToString() == "Library")
+            // Open on Home (Continue playing), like a console dashboard.
+            if (item.Tag?.ToString() == "Home")
             {
                 NavView.SelectedItem = item;
-                ContentFrame.Navigate(typeof(LibraryPage));
+                ContentFrame.Navigate(typeof(HomePage));
                 
                 // Try to focus content first
                 if (ContentFrame.Content is LibraryPage libPage)
@@ -214,6 +216,7 @@ public sealed partial class MainPage : Page
             var tag = args.SelectedItemContainer.Tag.ToString();
             switch (tag)
             {
+                case "Home": ContentFrame.Navigate(typeof(HomePage)); break;
                 case "Library": ContentFrame.Navigate(typeof(LibraryPage)); break;
                 case "Wishlist": ContentFrame.Navigate(typeof(WishlistPage)); break;
                 case "Subscriptions": ContentFrame.Navigate(typeof(SubscriptionsPage)); break;

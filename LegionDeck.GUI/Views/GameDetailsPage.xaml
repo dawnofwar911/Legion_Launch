@@ -47,14 +47,13 @@
                     <Button Content="Back" Width="150" Height="45" Click="BackButton_Click" UseSystemFocusVisuals="True" />
                 </StackPanel>
 
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Power Profile" FontWeight="Bold" Opacity="0.7" />
-                    <ComboBox x:Name="PowerModeCombo" Width="200" SelectionChanged="PowerModeCombo_SelectionChanged" UseSystemFocusVisuals="True">
-                        <ComboBoxItem Content="Performance" Tag="3" />
-                        <ComboBoxItem Content="Balanced" Tag="2" />
-                        <ComboBoxItem Content="Quiet" Tag="1" />
-                    </ComboBox>
-                    <TextBlock Text="Only used when GoTweaks isn't running. With GoTweaks, its per-game profile applies instead." FontSize="12" Opacity="0.5" />
+                <!-- Hardware is GoTweaks' job: per-game TDP, fans and controller live in its profile. -->
+                <StackPanel Spacing="6" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <TextBlock Text="Performance profile" FontWeight="SemiBold" FontSize="16" />
+                    <TextBlock x:Name="GoTweaksProfileText" TextWrapping="Wrap" Opacity="0.8"
+                               Text="GoTweaks applies this game's own profile (TDP, fans, controller) when it starts. Change it from the GoTweaks widget in Game Bar while you play." />
+                    <TextBlock x:Name="GoTweaksRegisteredText" Opacity="0.7" FontSize="13" />
+                    <TextBlock x:Name="PlaytimeText" Opacity="0.7" FontSize="13" />
                 </StackPanel>
 
                 <TextBlock x:Name="GameDescription" FontSize="16" TextWrapping="Wrap" />

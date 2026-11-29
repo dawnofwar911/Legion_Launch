@@ -1,0 +1,194 @@
+using LegionDeck.Core.GoTweaks;
+using LegionDeck.Core.Services;
+using LegionDeck.GUI.Models;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Navigation;
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace LegionDeck.GUI.Views;
+
+/// <summary>
+/// Console-style home: live GoTweaks hardware strip, "Continue playing" hero, recently played
+/// and installed games as big horizontal rows.
+/// </summary>
+public sealed partial class HomePage : Page
+{
+    private readonly LocalLibraryService _libraryService = new();
+    private readonly MetadataService _metadataService = new();
+    private readonly ObservableCollection<LibraryGameViewModel> _recent = new();
+    private readonly ObservableCollection<LibraryGameViewModel> _installed = new();
+    private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private LibraryGameViewModel? _hero;
+    private bool _focusedOnce;
+
+    public HomePage()
+    {
+        InitializeComponent();
+        RecentGrid.ItemsSource = _recent;
+        InstalledGrid.ItemsSource = _installed;
+        _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
+        PlayHistoryService.Instance.Changed += () => DispatcherQueue.TryEnqueue(async () => await LoadGamesAsync());
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        _statusTimer.Start();
+        await RefreshStatusAsync();
+        await LoadGamesAsync();
+        FocusHero();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        _statusTimer.Stop();
+    }
+
+    public void FocusHero()
+    {
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (HeroCard.Visibility == Visibility.Visible) HeroPlayButton.Focus(FocusState.Keyboard);
+            else if (InstalledGrid.Items.Count > 0 && InstalledGrid.ContainerFromIndex(0) is Control c) c.Focus(FocusState.Keyboard);
+        });
+    }
+
+    private LibraryGameViewModel ToViewModel(LocalLibraryService.InstalledGame g)
+    {
+        var vm = new LibraryGameViewModel(g);
+        var cover = _metadataService.GetCover(g.Id);
+        if (!string.IsNullOrEmpty(cover)) vm.ImgCapsule = cover;
+        return vm;
+    }
+
+    private async Task LoadGamesAsync()
+    {
+        try
+        {
+            var installed = await _libraryService.GetInstalledGamesAsync();
+            var installedByKey = installed.GroupBy(g => $"{g.Source}|{g.Id}").ToDictionary(x => x.Key, x => x.First());
+
+            // Recently played: prefer the live installed entry (accurate install state/launch info).
+            var recent = PlayHistoryService.Instance.GetRecent(12)
+                .Select(h => installedByKey.TryGetValue($"{h.Game.Source}|{h.Game.Id}", out var live) ? (h, live) : (h, h.Game))
+                .Where(x => !_metadataService.IsHidden(x.Item2.Id))
+                .ToList();
+
+            _recent.Clear();
+            foreach (var (_, g) in recent.Skip(1)) _recent.Add(ToViewModel(g));
+            RecentHeader.Visibility = RecentGrid.Visibility = _recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var recentKeys = recent.Select(r => $"{r.Item2.Source}|{r.Item2.Id}").ToHashSet();
+            _installed.Clear();
+            foreach (var g in installed.Where(g => !recentKeys.Contains($"{g.Source}|{g.Id}") && !_metadataService.IsHidden(g.Id))
+                                       .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase))
+                _installed.Add(ToViewModel(g));
+            EmptyText.Visibility = _installed.Count == 0 && recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // Hero: the last thing you played, else the first installed game.
+            if (recent.Count > 0)
+            {
+                var (entry, game) = recent[0];
+                SetHero(ToViewModel(game), "CONTINUE PLAYING", Describe(entry));
+            }
+            else if (_installed.Count > 0)
+            {
+                var first = _installed[0];
+                _installed.RemoveAt(0);
+                SetHero(first, "READY TO PLAY", first.Source);
+            }
+            else HeroCard.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex) { Log($"Home load failed: {ex.Message}"); }
+    }
+
+    private static string Describe(PlayHistoryService.Entry e)
+    {
+        var ago = DateTime.UtcNow - e.LastPlayedUtc;
+        string when = ago.TotalMinutes < 2 ? "just now"
+            : ago.TotalHours < 1 ? $"{(int)ago.TotalMinutes} min ago"
+            : ago.TotalDays < 1 ? $"{(int)ago.TotalHours} h ago"
+            : ago.TotalDays < 2 ? "yesterday"
+            : $"{(int)ago.TotalDays} days ago";
+        var played = e.TotalSeconds >= 60 ? $" · {TimeSpan.FromSeconds(e.TotalSeconds).TotalHours:0.#} h played" : "";
+        return $"{e.Game.Source} · last played {when}{played}";
+    }
+
+    private void SetHero(LibraryGameViewModel vm, string label, string subtitle)
+    {
+        _hero = vm;
+        HeroLabel.Text = label;
+        HeroTitle.Text = vm.Name;
+        HeroSubtitle.Text = subtitle;
+        var running = PlayHistoryService.Instance.IsRunning(vm.GameData);
+        HeroPlayButton.Content = running ? "Playing" : vm.IsInstalled ? "Play" : "Install";
+        var art = _metadataService.GetHero(vm.GameData.Id) ?? vm.ImgCapsule;
+        try { HeroImage.Source = string.IsNullOrEmpty(art) ? null : new BitmapImage(new Uri(art)); } catch { HeroImage.Source = null; }
+        HeroCard.Visibility = Visibility.Visible;
+    }
+
+    private async void HeroPlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hero == null || PlayHistoryService.Instance.IsRunning(_hero.GameData)) return;
+        await _libraryService.LaunchGameAsync(_hero.GameData);
+    }
+
+    private void HeroDetails_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hero != null) Frame.Navigate(typeof(GameDetailsPage), _hero);
+    }
+
+    private void Tile_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is LibraryGameViewModel vm) Frame.Navigate(typeof(GameDetailsPage), vm);
+    }
+
+    private static readonly string[] ModeNames = { "", "Quiet", "Balanced", "Performance" };
+
+    private async Task RefreshStatusAsync()
+    {
+        try
+        {
+            var battery = Windows.System.Power.PowerManager.RemainingChargePercent;
+            var charging = Windows.System.Power.PowerManager.PowerSupplyStatus != Windows.System.Power.PowerSupplyStatus.NotPresent;
+            BatteryText.Text = $"{battery}%{(charging ? " ⚡" : "")}";
+
+            var s = await GoTweaksService.Instance.GetStatusAsync();
+            if (s == null)
+            {
+                ModeText.Text = "GoTweaks off";
+                TdpText.Text = TempText.Text = FanText.Text = "—";
+                return;
+            }
+            ModeText.Text = s.PerformanceMode switch
+            {
+                int m when m >= 1 && m <= 3 => ModeNames[m],
+                255 => s.AutoTdpEnabled == true ? "Auto TDP" : "Custom",
+                _ => "—",
+            };
+            TdpText.Text = s.CurrentTdpWatts is double w ? $"{w:0} W"
+                         : s.TdpSlowWatts is int slow ? $"{slow} W limit" : "—";
+            // GoTweaks only reads the CPU temperature while its fan page is open.
+            TempText.Text = s.CpuTempC is int t ? $"{t} °C" : "—";
+            FanText.Text = s.FanRpm is int rpm ? $"{rpm} rpm" : "—";
+        }
+        catch (Exception ex) { Log($"Status refresh failed: {ex.Message}"); }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [HomePage] {message}\n");
+        }
+        catch { }
+    }
+}
