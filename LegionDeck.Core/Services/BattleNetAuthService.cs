@@ -52,6 +52,10 @@ public class BattleNetAuthService : IAuthService
                     var form = new BattleNetLoginForm(tcs, target); 
                     Application.Run(form);
                     Log("Interactive Battle.net login form closed");
+                    // Closed without signing in: finish the task, otherwise LoginAsync never
+                    // returns, the lock is never released, and Login won't open again until the
+                    // app restarts (device 29 Nov).
+                    tcs.TrySetResult(null);
                 }
                 catch (Exception ex)
                 {
@@ -135,6 +139,7 @@ public class BattleNetAuthService : IAuthService
                     
                     var form = new BattleNetLoginForm(tcs, url); 
                     Application.Run(form);
+                    tcs.TrySetResult((string.Empty, url)); // closed early: don't hold the lock
                 }
                 catch (Exception ex) {{ tcs.TrySetException(ex); }}
             });

@@ -194,6 +194,7 @@ public class XboxAuthService : IAuthService
                 Application.SetCompatibleTextRenderingDefault(false);
                 var form = new XboxLoginForm(tcs);
                 Application.Run(form);
+                tcs.TrySetResult(null); // window closed without signing in
             }
             catch (Exception ex) { Log($"Xbox login thread error: {ex.Message}"); tcs.TrySetException(ex); }
         });
