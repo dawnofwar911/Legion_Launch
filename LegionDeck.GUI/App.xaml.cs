@@ -69,6 +69,10 @@ namespace LegionDeck.GUI
             _processMonitor = new LegionDeck.Core.Services.GameProcessMonitor();
             _gameDetectionService = new LegionDeck.Core.Services.GameDetectionService(_processMonitor, cache, Config);
             
+            // Play history for Home ("Continue playing"), however the game was started.
+            _gameDetectionService.GameStarted += g => LegionDeck.Core.Services.PlayHistoryService.Instance.RecordStarted(g);
+            _gameDetectionService.GameStopped += g => LegionDeck.Core.Services.PlayHistoryService.Instance.RecordStopped(g);
+
             _processMonitor.Start();
 
             // Connect to the GoTweaks helper if it's installed. When available it owns power/TDP,

@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml.Media;
 using LegionDeck.GUI.Models;
 using LegionDeck.Core.Services;
 using System;
+using System.IO;
+using System.Linq;
 using System.Diagnostics;
 using Windows.UI;
 using System.Threading.Tasks;
@@ -43,18 +45,8 @@ public sealed partial class GameDetailsPage : Page
             GameSource.Text = libraryVM.Source;
             SetBadgeColor(libraryVM.Source);
 
-            // Load per-game power mode
-            var profile = _configService.GetProfile(libraryVM.GameData.Id);
-            int modeValue = profile.PowerMode;
-            foreach (ComboBoxItem item in PowerModeCombo.Items)
-            {
-                if (item.Tag.ToString() == modeValue.ToString())
-                {
-                    PowerModeCombo.SelectedItem = item;
-                    break;
-                }
-            }
-            
+            _ = LoadHardwareInfoAsync(libraryVM);
+
             // Check cache for hero image first
             var cachedHero = _metadataService.GetHero(libraryVM.GameData.Id);
             if (!string.IsNullOrEmpty(cachedHero))
@@ -269,17 +261,20 @@ public sealed partial class GameDetailsPage : Page
         }
     }
 
-    private void PowerModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async System.Threading.Tasks.Task LoadHardwareInfoAsync(LibraryGameViewModel vm)
     {
-        if (_gameViewModel is LibraryGameViewModel libraryVM && PowerModeCombo.SelectedItem is ComboBoxItem item)
-        {
-            if (int.TryParse(item.Tag.ToString(), out int mode))
-            {
-                var profile = _configService.GetProfile(libraryVM.GameData.Id);
-                profile.PowerMode = mode;
-                _configService.SetProfile(libraryVM.GameData.Id, profile);
-            }
-        }
+        var history = PlayHistoryService.Instance.GetRecent(int.MaxValue)
+            .FirstOrDefault(h => h.Game.Source == vm.Source && h.Game.Id == vm.GameData.Id);
+        PlaytimeText.Text = history == null ? "Not played from LegionDeck yet"
+            : $"Played {TimeSpan.FromSeconds(history.TotalSeconds).TotalHours:0.#} h · last {history.LastPlayedUtc.ToLocalTime():d MMM, HH:mm}";
+
+        var list = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.GetRegisteredGameExecutablesAsync();
+        if (list == null) { GoTweaksRegisteredText.Text = "GoTweaks isn't running."; return; }
+        var exe = vm.GameData.MainExecutable;
+        bool known = !string.IsNullOrEmpty(exe) && list.Any(p => p.Equals(exe, StringComparison.OrdinalIgnoreCase)
+                                                             || Path.GetFileName(p).Equals(Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase));
+        GoTweaksRegisteredText.Text = known ? "Recognised by GoTweaks as a game."
+            : "LegionDeck tells GoTweaks about this game the first time it's detected running.";
     }
 
     private void StackPanel_Loaded(object sender, RoutedEventArgs e)

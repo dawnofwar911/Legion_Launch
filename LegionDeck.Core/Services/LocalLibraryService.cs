@@ -47,6 +47,8 @@ public class LocalLibraryService
         Log($"!!! UNIQUE LAUNCH START: {game.Name} !!!");
         Log("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
         
+        if (game.IsInstalled) PlayHistoryService.Instance.RecordLaunch(game);
+
         var strategy = _strategies.FirstOrDefault(s => s.CanHandle(game.Source));
         if (strategy != null)
         {
