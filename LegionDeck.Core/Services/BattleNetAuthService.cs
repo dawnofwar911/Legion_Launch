@@ -67,7 +67,9 @@ public class BattleNetAuthService : IAuthService
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
 
-            return await tcs.Task;
+            var loginResult = await tcs.Task;
+            if (loginResult == "BattleNetLoggedIn") StartKeepAlive();
+            return loginResult;
         }
         finally
         {
@@ -83,6 +85,35 @@ public class BattleNetAuthService : IAuthService
             if (File.Exists(path)) File.Delete(path);
         }
         catch {{ }}
+    }
+
+    // Battle.net's web sign-in lapses when it isn't used. Playnite fixed the same problem
+    // (issue #1057, Playnite 8) by visiting /oauth2/authorization/account-settings before each
+    // read, which refreshes the auth cookie; we do that on every sync, and now also every
+    // 2 hours while LegionDeck is running (it's meant to stay open as the launcher).
+    private static System.Threading.Timer? _keepAlive;
+
+    public static void StartKeepAlive()
+    {
+        _keepAlive ??= new System.Threading.Timer(async _ =>
+        {
+            try
+            {
+                var ok = await new BattleNetAuthService().RefreshSessionAsync();
+                StaticLog($"Keep-alive refresh: {(ok ? "session still valid" : "session lapsed")}");
+            }
+            catch (Exception ex) { StaticLog($"Keep-alive refresh failed: {ex.Message}"); }
+        }, null, TimeSpan.FromHours(2), TimeSpan.FromHours(2));
+    }
+
+    private static void StaticLog(string message)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetAuthService] {message}\n");
+        }
+        catch { }
     }
 
     public async Task<bool> RefreshSessionAsync()
@@ -115,7 +146,9 @@ public class BattleNetAuthService : IAuthService
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
 
-            return await tcs.Task;
+            var refreshed = await tcs.Task;
+            if (refreshed) StartKeepAlive();
+            return refreshed;
         }
         finally
         {
@@ -253,8 +286,8 @@ public class BattleNetLoginForm : Form
                 if (cookies != null)
                 {
                     var cookieManager = _webView.CoreWebView2.CookieManager;
-                    int restored = SerializableCookie.RestoreMissing(cookieManager, cookies, await cookieManager.GetCookiesAsync(null));
-                    Log($"Restored {restored} Battle.net cookie(s) missing from the WebView2 profile.");
+                    int restored = SerializableCookie.RestoreSaved(cookieManager, cookies);
+                    Log($"Restored {restored} saved Battle.net cookie(s): {SerializableCookie.Describe(cookies)}");
                 }
             }
         }
@@ -442,8 +475,8 @@ public class BattleNetRefreshForm : Form
                 if (cookies != null)
                 {
                     var cookieManager = _webView.CoreWebView2.CookieManager;
-                    int restored = SerializableCookie.RestoreMissing(cookieManager, cookies, await cookieManager.GetCookiesAsync(null));
-                    Log($"Restored {restored} Battle.net cookie(s) missing from the WebView2 profile.");
+                    int restored = SerializableCookie.RestoreSaved(cookieManager, cookies);
+                    Log($"Restored {restored} saved Battle.net cookie(s): {SerializableCookie.Describe(cookies)}");
                 }
             }
         }
@@ -527,6 +560,18 @@ public class SerializableCookie
     /// profile's real long-lived Battle.net login was replaced and vanished on the next app
     /// restart ("Redirected to login page" after a redeploy, 28 Nov).
     /// </summary>
+    /// <summary>
+    /// Restores every saved, unexpired cookie with its expiry and flags. The file is rewritten
+    /// after every successful login/refresh, so it is the newest known-good session; only
+    /// restoring "missing" ones kept stale profile copies (device 29 Nov: still sent to login).
+    /// </summary>
+    public static int RestoreSaved(CoreWebView2CookieManager manager, List<SerializableCookie> saved)
+        => RestoreMissing(manager, saved, Array.Empty<CoreWebView2Cookie>());
+
+    /// <summary>Cookie names/domains/lifetimes for the log (never values).</summary>
+    public static string Describe(IEnumerable<SerializableCookie> cookies) =>
+        string.Join(", ", cookies.Select(c => $"{c.Name}@{c.Domain}{(c.IsSession == true ? "(session)" : c.ExpiresUnix is double e ? $"(until {DateTimeOffset.FromUnixTimeSeconds((long)e):yyyy-MM-dd})" : "")}"));
+
     public static int RestoreMissing(CoreWebView2CookieManager manager, List<SerializableCookie> saved, IReadOnlyList<CoreWebView2Cookie> existing)
     {
         int restored = 0;
