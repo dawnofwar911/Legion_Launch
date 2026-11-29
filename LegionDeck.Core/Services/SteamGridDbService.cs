@@ -14,7 +14,9 @@ public class SteamGridDbService
     private readonly HttpClient _httpClient;
     private readonly ConfigService _configService;
     private string? _apiKey;
-    private const string BaseUrl = "https://www.steamgriddb.com/api/v2/";
+    private const string DirectUrl = "https://www.steamgriddb.com/api/v2/";
+    // Your own key (Settings) goes straight to SteamGridDB; otherwise use LegionDeck's proxy.
+    private string BaseUrl { get { EnsureApiKey(); return string.IsNullOrEmpty(_apiKey) ? LegionDeckProxy.Sgdb : DirectUrl; } }
 
     public SteamGridDbService(ConfigService configService)
     {
@@ -67,17 +69,12 @@ public class SteamGridDbService
     public async Task<int?> SearchGameIdAsync(string gameName)
     {
         EnsureApiKey();
-        if (string.IsNullOrEmpty(_apiKey)) 
-        {
-            Log("API Key is missing or empty.");
-            return null;
-        }
 
         var url = $"{BaseUrl}search/autocomplete/{Uri.EscapeDataString(gameName)}";
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode) 
@@ -123,18 +120,13 @@ public class SteamGridDbService
     public async Task<string?> GetVerticalCoverByGameIdAsync(int gameId)
     {
         EnsureApiKey();
-        if (string.IsNullOrEmpty(_apiKey)) 
-        {
-            Log("API Key is missing or empty.");
-            return null;
-        }
 
         var url = $"{BaseUrl}grids/game/{gameId}?dimensions=600x900,342x482,660x930";
         
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
@@ -169,18 +161,13 @@ public class SteamGridDbService
     public async Task<string?> GetVerticalCoverAsync(int steamAppId)
     {
         EnsureApiKey();
-        if (string.IsNullOrEmpty(_apiKey)) 
-        {
-            Log("API Key is missing or empty.");
-            return null;
-        }
 
         var url = $"{BaseUrl}grids/steam/{steamAppId}?dimensions=600x900,342x482,660x930";
         
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode) 
@@ -216,18 +203,13 @@ public class SteamGridDbService
     public async Task<string?> GetHeroImageByGameIdAsync(int gameId)
     {
         EnsureApiKey();
-        if (string.IsNullOrEmpty(_apiKey)) 
-        {
-            Log("API Key is missing or empty.");
-            return null;
-        }
 
         var url = $"{BaseUrl}heroes/game/{gameId}";
         
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode) 
@@ -262,18 +244,13 @@ public class SteamGridDbService
     public async Task<string?> GetHeroImageAsync(int steamAppId)
     {
         EnsureApiKey();
-        if (string.IsNullOrEmpty(_apiKey)) 
-        {
-            Log("API Key is missing or empty.");
-            return null;
-        }
 
         var url = $"{BaseUrl}heroes/steam/{steamAppId}";
         
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
             
             var response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode) 

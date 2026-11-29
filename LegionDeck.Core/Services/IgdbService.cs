@@ -75,15 +75,21 @@ public class IgdbService
     public async Task<string?> GetGameDescriptionAsync(string gameName)
     {
         await EnsureTokenAsync();
-
-        if (string.IsNullOrEmpty(_accessToken)) return null;
-
         var clientId = _configService.GetApiKey("IGDB_CLIENT_ID");
-        if (string.IsNullOrEmpty(clientId)) return null;
 
-        var request = new HttpRequestMessage(HttpMethod.Post, "https://api.igdb.com/v4/games");
-        request.Headers.Add("Client-ID", clientId);
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _accessToken);
+        // Your own Twitch/IGDB credentials (Settings) go straight to IGDB; otherwise use
+        // LegionDeck's proxy, which holds the credentials and does the token exchange.
+        HttpRequestMessage request;
+        if (!string.IsNullOrEmpty(_accessToken) && !string.IsNullOrEmpty(clientId))
+        {
+            request = new HttpRequestMessage(HttpMethod.Post, "https://api.igdb.com/v4/games");
+            request.Headers.Add("Client-ID", clientId);
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _accessToken);
+        }
+        else
+        {
+            request = new HttpRequestMessage(HttpMethod.Post, LegionDeckProxy.Igdb + "games");
+        }
 
         // Search for the game and get the summary
         var sanitizedName = gameName.Replace("\"", "").Replace("'", ""); 

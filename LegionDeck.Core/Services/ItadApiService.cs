@@ -13,13 +13,15 @@ public class ItadApiService
 {
     private readonly HttpClient _httpClient;
     private readonly ConfigService _configService;
-    private readonly string _apiKey;
-    private const string BaseUrl = "https://api.isthereanydeal.com/";
+    private readonly string? _apiKey;
+    // Your own key (Settings) goes straight to ITAD; otherwise LegionDeck's proxy adds its key.
+    private string BaseUrl => string.IsNullOrEmpty(_apiKey) ? LegionDeckProxy.Itad : "https://api.isthereanydeal.com/";
+    private string KeyParam => string.IsNullOrEmpty(_apiKey) ? "" : $"key={_apiKey}&";
 
     public ItadApiService(ConfigService configService)
     {
         _configService = configService;
-        _apiKey = _configService.GetApiKey("ITAD") ?? throw new InvalidOperationException("ITAD API key is not configured.");
+        _apiKey = _configService.GetApiKey("ITAD");
         _httpClient = new HttpClient();
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "LegionDeck CLI/1.0");
     }
@@ -65,7 +67,7 @@ public class ItadApiService
     {
         var cleanedTitle = CleanGameTitle(title);
         var encodedTitle = HttpUtility.UrlEncode(cleanedTitle);
-        var url = $"{BaseUrl}games/search/v1?key={_apiKey}&title={encodedTitle}&limit=5"; 
+        var url = $"{BaseUrl}games/search/v1?{KeyParam}title={encodedTitle}&limit=5"; 
         
         try
         {
@@ -149,7 +151,7 @@ public class ItadApiService
     {
         var subscriptionStatus = new Dictionary<string, List<string>>();
         
-        var url = $"{BaseUrl}games/subs/v1?key={_apiKey}&region=GB"; 
+        var url = $"{BaseUrl}games/subs/v1?{KeyParam}region=GB"; 
 
         try
         {
