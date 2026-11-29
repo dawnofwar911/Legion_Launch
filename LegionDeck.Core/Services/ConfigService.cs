@@ -6,18 +6,9 @@ using System.Threading.Tasks;
 
 namespace LegionDeck.Core.Services;
 
-public class GameProfile
-{
-    public int PowerMode { get; set; } = 2; // 1=Quiet, 2=Balanced, 3=Performance
-    public string? Resolution { get; set; } // e.g. "1280,800"
-    public int? RefreshRate { get; set; } // e.g. 60
-}
-
 public class AppConfig
 {
     public Dictionary<string, string> ApiKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public Dictionary<string, GameProfile> GameProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public int DefaultPowerMode { get; set; } = 2;
     public bool StartFullscreen { get; set; } = true;
     // Manual subscription answers (service -> status); missing or "Auto" = auto-detect.
     public Dictionary<string, string> SubscriptionOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -53,7 +44,6 @@ public class ConfigService
             }
             _shared = loaded ?? new AppConfig();
             _shared.ApiKeys ??= new(StringComparer.OrdinalIgnoreCase);
-            _shared.GameProfiles ??= new(StringComparer.OrdinalIgnoreCase);
             _shared.SubscriptionOverrides ??= new(StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -113,22 +103,5 @@ public class ConfigService
     public (string Status, bool Manual) ResolveSubscription(string service, string detected)
         => GetSubscriptionOverride(service) is string manual ? (manual, true) : (detected, false);
 
-    public GameProfile GetProfile(string gameId)
-    {
-        if (_config.GameProfiles.TryGetValue(gameId, out var profile))
-            return profile;
-        return new GameProfile();
-    }
 
-    public void SetProfile(string gameId, GameProfile profile)
-    {
-        _config.GameProfiles[gameId] = profile;
-        SaveConfig();
-    }
-
-    public int DefaultPowerMode 
-    { 
-        get => _config.DefaultPowerMode;
-        set { _config.DefaultPowerMode = value; SaveConfig(); }
-    }
 }
