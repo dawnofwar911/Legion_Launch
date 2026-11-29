@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="96" alt="LegionDeck logo"></p>
+
 # LegionDeck
 
 A unified, controller-first game launcher for the **Lenovo Legion Go 2** (Windows 11).

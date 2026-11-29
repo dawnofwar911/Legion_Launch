@@ -30,6 +30,12 @@
                 <NavigationViewItem Content="Settings" Tag="Settings" Icon="Setting" />
             </NavigationView.FooterMenuItems>
 
+            <NavigationView.PaneHeader>
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="12,0,24,0" VerticalAlignment="Center">
+                    <Image x:Name="LogoImage" Width="28" Height="28" />
+                    <TextBlock Text="LegionDeck" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </NavigationView.PaneHeader>
             <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" IsTabStop="False" />
         </NavigationView>
 

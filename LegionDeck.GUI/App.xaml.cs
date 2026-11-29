@@ -112,6 +112,10 @@ namespace LegionDeck.GUI
 
             window.Activate();
 
+            // LegionDeck icon in the title bar / taskbar / Alt+Tab.
+            try { window.AppWindow?.SetIcon(System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets", "LegionDeck.ico")); } catch { }
+            window.Title = "LegionDeck";
+
             // Console-style: borderless full screen by default (Settings > Full screen, or F11).
             if (Config.StartFullscreen) SetFullscreen(true);
         }
