@@ -147,6 +147,37 @@ public class ItadApiService
         }
     }
 
+    public record BestPrice(decimal Amount, string Currency, int Cut, string Shop, decimal HistoricalLow);
+
+    /// <summary>Cheapest current UK deal for an ITAD game id (games/prices/v3), or null.</summary>
+    public async Task<BestPrice?> GetBestPriceAsync(string itadId)
+    {
+        try
+        {
+            var url = $"{BaseUrl}games/prices/v3?{KeyParam}country=GB&deals=true";
+            var resp = await _httpClient.PostAsync(url, new StringContent(System.Text.Json.JsonSerializer.Serialize(new[] { itadId }), System.Text.Encoding.UTF8, "application/json"));
+            if (!resp.IsSuccessStatusCode) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0) return null;
+            var game = doc.RootElement[0];
+            decimal low = 0;
+            if (game.TryGetProperty("historyLow", out var hl) && hl.TryGetProperty("all", out var all) && all.ValueKind == System.Text.Json.JsonValueKind.Object)
+                low = all.GetProperty("amount").GetDecimal();
+            BestPrice? best = null;
+            if (game.TryGetProperty("deals", out var deals))
+                foreach (var d in deals.EnumerateArray())
+                {
+                    var amount = d.GetProperty("price").GetProperty("amount").GetDecimal();
+                    if (best == null || amount < best.Amount)
+                        best = new BestPrice(amount, d.GetProperty("price").GetProperty("currency").GetString() ?? "GBP",
+                            d.TryGetProperty("cut", out var cut) ? cut.GetInt32() : 0,
+                            d.GetProperty("shop").GetProperty("name").GetString() ?? "", low);
+                }
+            return best;
+        }
+        catch { return null; }
+    }
+
     public async Task<Dictionary<string, List<string>>> IsOnSubscriptionAsync(List<string> plains)
     {
         var subscriptionStatus = new Dictionary<string, List<string>>();

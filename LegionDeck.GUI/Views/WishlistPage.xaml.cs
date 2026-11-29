@@ -296,6 +296,15 @@ public sealed partial class WishlistPage : Page
                                                (vm.IsOnEaPlay && (hasEA || hasGP)) || 
                                                (vm.IsOnEaPlayPro && hasEaPro) ||
                                                (vm.IsOnUbisoftPlus && hasUbi);
+
+                            if (!vm.UserHasAccess && await _itadService.GetBestPriceAsync(plains[0]) is { } price)
+                            {
+                                vm.BestPrice = price.Amount;
+                                vm.PriceCurrency = price.Currency;
+                                vm.PriceCut = price.Cut;
+                                vm.PriceShop = price.Shop;
+                                vm.HistoricalLow = price.HistoricalLow;
+                            }
                         }
                     }
 
@@ -306,6 +315,10 @@ public sealed partial class WishlistPage : Page
             });
 
             await Task.WhenAll(tasks);
+
+            // Games you can already play with your subscriptions first, then the biggest discounts.
+            var ordered = processedItems.OrderByDescending(i => i.UserHasAccess).ThenByDescending(i => i.PriceCut).ThenBy(i => i.Name).ToList();
+            DispatcherQueue.TryEnqueue(() => { Wishlist.Clear(); foreach (var i in ordered) Wishlist.Add(i); });
             await SaveToCache(processedItems.ToList());
             _isDataLoaded = true;
             Log("Sync completed successfully");
