@@ -110,9 +110,26 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    /// <summary>Shows each store's sign-in state and last sync next to its buttons.</summary>
+    private void RefreshAccountStatus()
+    {
+        var labels = new System.Collections.Generic.Dictionary<string, TextBlock>
+        {
+            ["Steam"] = StatusSteam, ["Xbox"] = StatusXbox, ["Ubisoft"] = StatusUbisoft,
+            ["EA"] = StatusEA, ["Epic"] = StatusEpic, ["Battle.net"] = StatusBattlenet,
+        };
+        foreach (var st in AccountStatusService.GetAll(App.Config))
+        {
+            if (!labels.TryGetValue(st.Store, out var tb)) continue;
+            var icon = st.State switch { "Signed in" => "✅", "Needs sign-in" => "⚠️", _ => "○" };
+            tb.Text = string.IsNullOrEmpty(st.Detail) ? $"{icon} {st.State}" : $"{icon} {st.State} · {st.Detail}";
+        }
+    }
+
     private void LoadSettings()
     {
         LoadToggles();
+        RefreshAccountStatus();
         ItadKeyBox.Password = _configService.GetApiKey("ITAD") ?? string.Empty;
         SgdbKeyBox.Password = _configService.GetApiKey("SGDB") ?? string.Empty;
         SteamApiKeyBox.Password = _configService.GetApiKey("STEAM") ?? string.Empty;
@@ -258,5 +275,6 @@ public sealed partial class SettingsPage : Page
         FeedbackInfoBar.Message = message;
         FeedbackInfoBar.Severity = severity;
         FeedbackInfoBar.IsOpen = true;
+        RefreshAccountStatus(); // every sign-in / sign-out ends here
     }
 }

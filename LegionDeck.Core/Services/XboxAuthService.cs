@@ -229,6 +229,7 @@ public class XboxLoginForm : Form
         this.Width = 600;
         this.Height = 700;
         this.StartPosition = FormStartPosition.CenterScreen;
+        LoginWindowHelper.Apply(this); // full screen + touch keyboard on the handheld
         _webView = new WebView2();
         _webView.Dock = DockStyle.Fill;
         this.Controls.Add(_webView);

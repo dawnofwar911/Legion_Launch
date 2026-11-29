@@ -76,30 +76,37 @@
                 <Button Content="Save Keys" Click="SaveSettings_Click" UseSystemFocusVisuals="True" />
 
                 <StackPanel Spacing="12">
-                    <TextBlock Text="Authentication" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,10,0,0" />
+                    <TextBlock Text="Accounts" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,10,0,0" />
+                    <TextBlock Text="Sign-in windows open full screen with a Keyboard button for the touch keyboard." Opacity="0.7" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to Steam" Click="SteamLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="Steam" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusSteam" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to Xbox" Click="XboxLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="Xbox" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusXbox" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to Ubisoft+" Click="UbisoftLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="Ubisoft" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusUbisoft" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to EA" Click="EALogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="EA" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusEA" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to Epic Games" Click="EpicLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="Epic" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusEpic" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Login to Battle.net" Click="BattleNetLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                         <Button Content="Sign out" Click="StoreSignOut_Click" Tag="Battle.net" UseSystemFocusVisuals="True" />
+                        <TextBlock x:Name="StatusBattlenet" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.85" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
