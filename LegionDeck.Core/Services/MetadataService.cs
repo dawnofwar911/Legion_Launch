@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -32,6 +33,28 @@ public class MetadataService
         _typeCachePath = Path.Combine(folder, "type_cache.json");
         _hiddenCachePath = Path.Combine(folder, "hidden_cache.json");
         LoadCaches();
+        ClearGuessedCoversOnce(folder);
+    }
+
+    // Covers for non-Steam games came from SteamGridDB's first autocomplete hit, which could be
+    // a different game. Drop those once so they're looked up again with exact matching
+    // (Steam ids are numeric and use Steam's own art, so they're kept).
+    private void ClearGuessedCoversOnce(string folder)
+    {
+        var marker = Path.Combine(folder, "covers_v2.marker");
+        if (File.Exists(marker)) return;
+        try
+        {
+            lock (_lock)
+            {
+                foreach (var key in _coverCache.Keys.Where(k => !k.All(char.IsDigit)).ToList()) _coverCache.Remove(key);
+                foreach (var key in _heroCache.Keys.Where(k => !k.All(char.IsDigit)).ToList()) _heroCache.Remove(key);
+                File.WriteAllText(_coverCachePath, JsonSerializer.Serialize(_coverCache));
+                File.WriteAllText(_heroCachePath, JsonSerializer.Serialize(_heroCache));
+            }
+            File.WriteAllText(marker, DateTime.UtcNow.ToString("o"));
+        }
+        catch { }
     }
 
     private void LoadCaches()
