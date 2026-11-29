@@ -74,7 +74,10 @@
                     <TextBlock Text="Authentication" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,10,0,0" />
                     <Button Content="Login to Steam" Click="SteamLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                     <Button Content="Login to Xbox" Click="XboxLogin_Click" Width="200" UseSystemFocusVisuals="True" />
-                    <Button Content="Login to Ubisoft+" Click="UbisoftLogin_Click" Width="200" UseSystemFocusVisuals="True" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Login to Ubisoft+" Click="UbisoftLogin_Click" Width="200" UseSystemFocusVisuals="True" />
+                        <Button Content="Sign out of Ubisoft" Click="UbisoftSignOut_Click" UseSystemFocusVisuals="True" />
+                    </StackPanel>
                     <Button Content="Login to EA" Click="EALogin_Click" Width="200" UseSystemFocusVisuals="True" />
                     <Button Content="Login to Epic Games" Click="EpicLogin_Click" Width="200" UseSystemFocusVisuals="True" />
                     <Button Content="Login to Battle.net" Click="BattleNetLogin_Click" Width="200" UseSystemFocusVisuals="True" />

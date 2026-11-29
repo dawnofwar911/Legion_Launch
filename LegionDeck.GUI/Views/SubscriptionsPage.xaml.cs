@@ -58,7 +58,7 @@ public sealed partial class SubscriptionsPage : Page
         UbiStatusText.Text = ubiManual ? $"{ubiStatus} (set in Settings)" : ubiStatus;
 
         // Only confirmed statuses count; "Unknown ..." and "Not signed in" never unlock matches.
-        bool hasGP = xboxStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";
+        bool hasGP = xboxStatus is "Xbox Game Pass Ultimate" or "PC Game Pass" or "Xbox Game Pass";
         bool hasEA = eaStatus is "EA Play" or "EA Play Pro";
         bool hasEaPro = eaStatus == "EA Play Pro";
         bool hasUbi = ubiStatus.StartsWith("Ubisoft+");

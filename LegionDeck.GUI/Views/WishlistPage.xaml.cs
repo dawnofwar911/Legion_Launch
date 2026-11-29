@@ -211,7 +211,7 @@ public sealed partial class WishlistPage : Page
             var processedItems = new ConcurrentBag<SteamWishlistItemViewModel>();
             
             var gpStatus = App.Config.ResolveSubscription("XBOX", await _xboxData.GetGamePassSubscriptionDetailsAsync()).Status;
-            bool hasGP = gpStatus is "Xbox Game Pass Ultimate" or "PC Game Pass";
+            bool hasGP = gpStatus is "Xbox Game Pass Ultimate" or "PC Game Pass" or "Xbox Game Pass";
             
             var eaStatus = App.Config.ResolveSubscription("EA", await _eaData.GetEaPlaySubscriptionDetailsAsync()).Status;
             bool hasEA = eaStatus is "EA Play" or "EA Play Pro";

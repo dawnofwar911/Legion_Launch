@@ -245,7 +245,12 @@ public class EaDataService
                     // Device 29 Nov: "ACTIVE" alone wasn't enough (reported EA Play when Alex had none),
                     // so also require an end date that hasn't passed, and ignore anything not exactly active.
                     if (!status.Equals("ACTIVE", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (DateTimeOffset.TryParse(end, out var endAt) && endAt < DateTimeOffset.UtcNow) continue;
+                    // Device 29 Nov: the only ACTIVE entry had end=1970-01-01 (no real term, type
+                    // UNKNOWN) and was counted as EA Play. Require a real end date still to come.
+                    var m = System.Text.RegularExpressions.Regex.Match(end, @"(\d{4})-(\d{2})-(\d{2})");
+                    if (!m.Success) continue;
+                    var endDate = new DateTime(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value));
+                    if (endDate.Year < 2000 || endDate.Date < DateTime.UtcNow.Date) continue;
                     if (level == "premium") return "EA Play Pro";
                     best = "EA Play";
                 }

@@ -58,8 +58,12 @@ public class XboxDataService
             // The old fallback scraped xbox.com's Gold page, which is public marketing text full
             // of "Ultimate", so it reported Ultimate for anyone signed in. Without a real
             // subscription API, say we don't know rather than guess.
-            Log("Game Pass status not exposed by the profile API.");
-            return "Unknown (can't be checked automatically)";
+            // Microsoft only exposes real Game Pass status to authorised publishers. The best
+            // consumer signal is privilege 214 (Game Pass premium content) in the XSTS token.
+            var prv = (XboxAuthService.LastPrivileges ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            Log($"Game Pass check: privileges = {string.Join(",", prv)}");
+            if (prv.Contains("214")) return "Xbox Game Pass";
+            return "None";
             Log("Subscription detection yielded 'None' after all checks.");
             return "None";
         }

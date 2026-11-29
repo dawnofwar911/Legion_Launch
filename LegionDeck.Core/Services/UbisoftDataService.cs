@@ -47,7 +47,7 @@ public class UbisoftDataService
         }
 
         // URL that usually indicates subscription status.
-        var subscriptionCheckUrl = "https://store.ubisoft.com/uk/my-account"; 
+        var subscriptionCheckUrl = UbisoftLoginForm.SubscriptionsUrl; 
 
         try
         {
