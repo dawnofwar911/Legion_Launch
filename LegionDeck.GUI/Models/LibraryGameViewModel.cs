@@ -80,7 +80,7 @@ public class LibraryGameViewModel : INotifyPropertyChanged
         else if (game.Source == "Steam")
             _imgCapsule = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{game.Id}/library_600x900_2x.jpg";
         else
-            _imgCapsule = "https://cdn.cloudflare.steamstatic.com/steam/apps/480/library_600x900_2x.jpg"; 
+            _imgCapsule = null!; // no cover yet: the tile shows the game's name instead of Spacewar's art
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
