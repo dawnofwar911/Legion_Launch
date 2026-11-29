@@ -92,7 +92,19 @@ public class SteamGridDbService
 
             if (result?.Success == true && result.Data != null && result.Data.Any())
             {
-                var id = result.Data.First().Id;
+                // Autocomplete's first hit isn't always the game (device 29 Nov: "Assassin's
+                // Creed Odyssey" got the cover of "Odyssey Reborn"). Prefer an exact name match
+                // (ignoring case, ™/®, punctuation), then one that starts with the full name;
+                // otherwise don't guess.
+                var wanted = LocalLibraryService.NormalizeName(gameName);
+                var best = result.Data.FirstOrDefault(g => LocalLibraryService.NormalizeName(g.Name) == wanted)
+                        ?? result.Data.FirstOrDefault(g => LocalLibraryService.NormalizeName(g.Name).StartsWith(wanted) && wanted.Length >= 4);
+                if (best == null)
+                {
+                    Log($"No confident SteamGridDB match for '{gameName}' (top hit: '{result.Data.First().Name}'); skipping.");
+                    return null;
+                }
+                var id = best.Id;
                 Log($"Found ID {id} for game '{gameName}'");
                 return id;
             }
