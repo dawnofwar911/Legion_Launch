@@ -28,7 +28,7 @@ public class UbisoftAuthService : IAuthService
             var cookiePath = Path.Combine(authTokensPath, "ubisoft_cookies.json");
             if (File.Exists(cookiePath)) File.Delete(cookiePath);
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     /// <summary>
@@ -43,7 +43,7 @@ public class UbisoftAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftAuth] {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
     }
 
     public Task SignOutAsync() => StoreSignOut.SignOutAsync("Ubisoft");
@@ -140,7 +140,7 @@ public class UbisoftLoginForm : Form
                 if (m.Success) { _ubiUserId = m.Groups[1].Value; Log("Captured Ubisoft account id from the account page."); }
             }
         }
-        catch { }
+        catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
     }
 
     // Ubisoft tickets are dot-separated base64url segments; the payload JSON carries "uid".
@@ -156,7 +156,7 @@ public class UbisoftLoginForm : Form
                 using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("uid", out var uid)) return uid.GetString();
             }
-            catch { }
+            catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
         }
         return null;
     }
@@ -213,7 +213,7 @@ public class UbisoftLoginForm : Form
                 return "None";
             }
         }
-        catch { }
+        catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
         return StatusFromUssJsonLoose(json);
     }
 
@@ -241,7 +241,7 @@ public class UbisoftLoginForm : Form
             }
             foreach (var prop in el.EnumerateObject()) { Walk(prop.Value); if (found != null) return; }
         }
-        try { using var doc = JsonDocument.Parse(json); Walk(doc.RootElement); } catch { }
+        try { using var doc = JsonDocument.Parse(json); Walk(doc.RootElement); } catch (System.Exception __ex6) { LegionDeck.Core.Services.AppLog.Swallowed(__ex6); }
         return found ?? "None";
     }
 
@@ -412,7 +412,7 @@ public class UbisoftLoginForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftLogin] {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
     }
 
 

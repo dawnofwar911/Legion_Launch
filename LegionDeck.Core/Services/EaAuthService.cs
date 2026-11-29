@@ -21,7 +21,7 @@ public class EaAuthService : IAuthService
             var cookiePath = Path.Combine(authTokensPath, "ea_cookies.json");
             if (File.Exists(cookiePath)) File.Delete(cookiePath);
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     public async Task<string?> LoginAsync()
@@ -110,7 +110,7 @@ public class EaAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
     }
 }
 
@@ -153,7 +153,7 @@ public class EaLoginForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [EaLoginForm] {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
     }
 
     private async void EaLoginForm_Load(object? sender, EventArgs e)

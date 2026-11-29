@@ -146,7 +146,7 @@ public class EaDataService
                 var o = legacyOffers[0];
                 return new EaOffer { OfferId = o.GetProperty("offerId").GetString() ?? "", ContentId = o.GetProperty("contentId").GetString() ?? "", DisplayName = o.GetProperty("displayName").GetString() ?? "" };
             }
-        } catch { } 
+        } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); } 
         return null;
     }
 
@@ -224,6 +224,6 @@ public class EaDataService
         try {
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [EaDataService] {message}\n");
-        } catch {{ }} 
+        } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); } 
     }
 }

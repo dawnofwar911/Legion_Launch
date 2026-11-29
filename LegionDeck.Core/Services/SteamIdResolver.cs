@@ -43,7 +43,7 @@ public static class SteamIdResolver
                 }
             }
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
         return 0;
     }
 

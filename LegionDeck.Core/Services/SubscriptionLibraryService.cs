@@ -174,7 +174,7 @@ public class SubscriptionLibraryService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SubscriptionLibraryService] {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     private async Task<List<SteamWishlistItem>> ScrapeEaGamescriptionsAsync(string serviceKey)

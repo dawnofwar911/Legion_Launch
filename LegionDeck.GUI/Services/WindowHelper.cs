@@ -51,7 +51,7 @@ public static class WindowHelper
             App.MainWindow?.Activate();
             if (App.Config.StartFullscreen) App.SetFullscreen(true);
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 }
 
@@ -75,7 +75,7 @@ public static class XInput
             for (int i = 0; i < 4; i++)
                 if (XInputGetState(i, out var s) == 0) all |= s.Gamepad.wButtons;
         }
-        catch { }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
         return all;
     }
 }

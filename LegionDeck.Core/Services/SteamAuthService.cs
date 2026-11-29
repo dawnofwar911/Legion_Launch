@@ -26,7 +26,7 @@ public class SteamAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] {message}\n");
         }
-        catch { }
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     public void ClearCookies()
@@ -155,7 +155,7 @@ public class SteamAuthService : IAuthService
              {
                  var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                  File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] Cookie file missing at: {cookieJsonPath}. Falling back to WebView2.\n");
-             } catch {}
+             } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
         }
 
         if (File.Exists(cookieJsonPath))
@@ -214,7 +214,7 @@ public class SteamAuthService : IAuthService
                         {
                             var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                             File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] [Debug] Successfully fetched protected page directly with HttpClient.\n");
-                        } catch {}
+                        } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
                         return (content, response.RequestMessage.RequestUri.ToString());
                     }
                 }
@@ -222,7 +222,7 @@ public class SteamAuthService : IAuthService
                 {
                     var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                     File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] [Debug] HttpClient direct fetch failed or redirected to login for {url}. Status: {response.StatusCode}. Falling back to WebView2.\n");
-                } catch {}
+                } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
             }
             catch (Exception ex)
             {
@@ -230,7 +230,7 @@ public class SteamAuthService : IAuthService
                 {
                     var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                     File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] [Warning] HttpClient direct fetch failed: {ex.Message}. Falling back to WebView2.\n");
-                } catch {}
+                } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
             }
         }
 
@@ -318,7 +318,7 @@ public class SteamLoginForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamLoginForm] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex6) { LegionDeck.Core.Services.AppLog.Swallowed(__ex6); }
     }
 
     private void InitializeComponentCommon()
@@ -351,7 +351,7 @@ public class SteamLoginForm : Form
                     Task.Run(async () => 
                     {
                         await Task.Delay(2000); // Wait for process to release lock
-                        try { Directory.Delete(path, true); } catch {}
+                        try { Directory.Delete(path, true); } catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
                     });
                 }
             }
@@ -360,7 +360,7 @@ public class SteamLoginForm : Form
                 _webView?.Dispose();
             }
         }
-        catch { }
+        catch (System.Exception __ex8) { LegionDeck.Core.Services.AppLog.Swallowed(__ex8); }
     }
 
     private async void SteamLoginForm_Load(object? sender, EventArgs e)

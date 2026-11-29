@@ -14,7 +14,7 @@ public sealed partial class MainPage : Page
     {
         this.InitializeComponent();
         // Unpackaged app: load the logo from the install folder.
-        try { LogoImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "LegionDeckLogo.png"))); } catch { }
+        try { LogoImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "LegionDeckLogo.png"))); } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
         Log("--- GUI BUILD VERSION 999.2 STARTED ---");
         this.Loaded += NavView_Loaded;
         if (Services.GamepadService.Instance != null)
@@ -35,7 +35,7 @@ public sealed partial class MainPage : Page
                 var path = Path.Combine(logDir, "startup.log");
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [MainPage] {message}\n");
             }
-            catch {{ }}
+            catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
         }
     }
 

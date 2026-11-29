@@ -22,7 +22,7 @@ public class GameEnrichmentService
         {
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameEnrichmentService] {message}\n");
-        } catch {}
+        } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     public GameEnrichmentService(ConfigService configService, MetadataService metadataService)
@@ -56,7 +56,7 @@ public class GameEnrichmentService
         {
             var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameEnrichmentService] Starting enrichment for {games.Count} items.\n");
-        } catch {}
+        } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
 
         int concurrencyLevel = 5; 
         var batchTasks = new List<Task>();
@@ -142,7 +142,7 @@ public class GameEnrichmentService
                             onGameUpdated?.Invoke(idStr, coverDetails);
                         }
                     }
-                } catch {}
+                } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
 
                 // 2. Try Steam Store (Type/Desc) - ONLY FOR STEAM
                 if (game.Source == "Steam" && appId > 0)
@@ -155,9 +155,9 @@ public class GameEnrichmentService
                     catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests || ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
                     {
                         await Task.Delay(60000); 
-                        try { details = await _steamStoreService.GetStoreDetailsAsync(appId); } catch { }
+                        try { details = await _steamStoreService.GetStoreDetailsAsync(appId); } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
                     }
-                    catch { }
+                    catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
 
                     if (details != null)
                     {

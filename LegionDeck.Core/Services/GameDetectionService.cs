@@ -222,6 +222,6 @@ public class GameDetectionService
             var path = Path.Combine(logDir, "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameDetectionService] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 }

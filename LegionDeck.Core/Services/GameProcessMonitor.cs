@@ -98,7 +98,7 @@ public class GameProcessMonitor : IDisposable
                     string name = p.ProcessName;
                     int id = p.Id;
                     string? path = null;
-                    try { path = p.MainModule?.FileName; } catch { }
+                    try { path = p.MainModule?.FileName; } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
                     
                     if (_verbose) Log($"[Poll] Process Started: {name} (PID: {id}, Path: {path ?? "Unknown"})");
                     ProcessStarted?.Invoke(name, id, path);
@@ -134,7 +134,7 @@ public class GameProcessMonitor : IDisposable
                 return obj["ExecutablePath"]?.ToString();
             }
         }
-        catch { }
+        catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
         return null;
     }
 
@@ -161,7 +161,7 @@ public class GameProcessMonitor : IDisposable
                 var path = Path.Combine(logDir, "startup.log");
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameProcessMonitor] {message}\n");
             }
-            catch { }
+            catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
         }
     }
 

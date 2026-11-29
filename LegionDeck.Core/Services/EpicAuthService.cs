@@ -28,7 +28,7 @@ public class EpicAuthService : IAuthService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [EpicAuthService] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
     }
 
     public async Task<string?> LoginAsync()
@@ -228,7 +228,7 @@ public class EpicAuthService : IAuthService
             {
                 country = System.Globalization.CultureInfo.CurrentCulture.Name.Split('-').Last().ToUpper();
             }
-            catch { }
+            catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
             
             cookieContainer.Add(new Uri("https://www.epicgames.com"), new Cookie("EPIC_COUNTRY", country)); 
 
@@ -283,7 +283,7 @@ public class EpicLoginForm : Form
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [EpicLoginForm] {message}\n");
         }
-        catch {{ }}
+        catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
     }
 
     private void InitializeComponent()
