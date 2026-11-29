@@ -162,6 +162,7 @@ public class GameProcessMonitor : IDisposable
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameProcessMonitor] {message}\n");
             }
             catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+        }
     }
 
     public void Dispose()

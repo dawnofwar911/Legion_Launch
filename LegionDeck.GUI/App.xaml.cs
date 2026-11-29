@@ -62,6 +62,7 @@ namespace LegionDeck.GUI
                 System.IO.File.AppendAllText(path, $"{System.DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}\n");
             }
             catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+        }
 
         /// <summary>
         /// Invoked when the application is launched normally by the end user.  Other entry points

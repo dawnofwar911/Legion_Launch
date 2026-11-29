@@ -335,6 +335,7 @@ public sealed partial class GameDetailsPage : Page
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         var uri = vm.Source == "Steam" ? $"steam://uninstall/{vm.GameData.Id}" : "ms-settings:appsfeatures";
         try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 
     private void UpdateFavouriteButton(LibraryGameViewModel vm) =>
         FavouriteButton.Content = FavoritesService.Instance.IsFavorite(vm.Source, vm.GameData.Id) ? "★ Favourite" : "☆ Favourite";
@@ -366,6 +367,7 @@ public sealed partial class GameDetailsPage : Page
         if (!string.IsNullOrEmpty(cached))
         {
             try { details = System.Text.Json.JsonSerializer.Deserialize<IgdbService.GameDetails>(cached); } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
+        }
         if (details == null)
         {
             details = await _igdbService.GetGameDetailsAsync(name);

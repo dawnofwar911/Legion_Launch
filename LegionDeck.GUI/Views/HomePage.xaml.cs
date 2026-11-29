@@ -77,6 +77,7 @@ public sealed partial class HomePage : Page
             PageScroll.ChangeView(null, Math.Max(0, y - 12), null);
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     private LibraryGameViewModel ToViewModel(LocalLibraryService.InstalledGame g)
     {
@@ -150,6 +151,7 @@ public sealed partial class HomePage : Page
                 vm.ImgCapsule = url;
                 if (_hero?.GameData.Id == vm.GameData.Id && HeroImage.Source == null)
                     try { HeroImage.Source = new BitmapImage(new Uri(url)); } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+            }
         }
         catch (Exception ex) { Log($"Cover lookup failed: {ex.Message}"); }
         finally { _fillingCovers = false; }
@@ -256,4 +258,5 @@ public sealed partial class HomePage : Page
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [HomePage] {message}\n");
         }
         catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 }

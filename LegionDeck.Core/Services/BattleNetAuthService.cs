@@ -114,6 +114,7 @@ public class BattleNetAuthService : IAuthService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetAuthService] {message}\n");
         }
         catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 
     public async Task<bool> RefreshSessionAsync()
     {

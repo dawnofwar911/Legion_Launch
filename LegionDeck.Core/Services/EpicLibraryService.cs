@@ -47,6 +47,7 @@ public class EpicLibraryService
             }
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     private void SaveTitleCache()
     {
@@ -56,6 +57,7 @@ public class EpicLibraryService
             File.WriteAllText(_cachePath, json);
         }
         catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+    }
 
     private void Log(string message)
     {

@@ -52,6 +52,7 @@ public static class WindowHelper
             if (App.Config.StartFullscreen) App.SetFullscreen(true);
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 }
 
 /// <summary>XInput reads work while LegionDeck is in the background (Windows.Gaming.Input may not).</summary>

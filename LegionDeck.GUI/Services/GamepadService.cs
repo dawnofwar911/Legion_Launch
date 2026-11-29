@@ -158,6 +158,7 @@ public class GamepadService
             CheckTrigger("RT", reading.RightTrigger, GamepadButton.RightTrigger);
         }
         catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 
     // Triggers are analogue: fire once when pressed past halfway.
     private void CheckTrigger(string key, double value, GamepadButton button)
@@ -203,6 +204,7 @@ public class GamepadService
             var interval = now - h.Since > TimeSpan.FromSeconds(1.5) ? RepeatFast : RepeatSlow;
             _held[key] = (h.Since, now + interval);
             try { ButtonDown?.Invoke(this, button); } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
+        }
     }
 
     private void CheckButton(GamepadButtons currentButtons, GamepadButtons targetButton, GamepadButton mappedButton)

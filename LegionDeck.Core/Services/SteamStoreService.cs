@@ -40,6 +40,7 @@ public class SteamStoreService
                             {
                                 cookieContainer.Add(new Uri($"https://store.steampowered.com"), new System.Net.Cookie(name.GetString(), value.GetString(), "/", d));
                             } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+                        }
                     }
                 }
                 handler.CookieContainer = cookieContainer;
@@ -108,6 +109,7 @@ public class SteamStoreService
                 var logPath = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                 System.IO.File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamStoreService] Error fetching batch details: {ex.Message}\n");
             } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+        }
         return results;
     }
 
@@ -196,6 +198,7 @@ public class SteamStoreService
                 var logPath = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                 System.IO.File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamStoreService] Error parsing app list: {ex.Message}\n");
             } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
+        }
         return results;
     }
 

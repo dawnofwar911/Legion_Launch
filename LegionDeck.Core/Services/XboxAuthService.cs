@@ -27,6 +27,7 @@ public class XboxAuthService : IAuthService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [XboxAuthService] {message}\n");
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public void ClearCookies()
     {
@@ -219,6 +220,7 @@ public class XboxLoginForm : Form
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [XboxLoginForm] {message}\n");
         }
         catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+    }
 
     public XboxLoginForm(TaskCompletionSource<string?> tcs)
     {

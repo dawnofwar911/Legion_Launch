@@ -22,6 +22,7 @@ public class EaAuthService : IAuthService
             if (File.Exists(cookiePath)) File.Delete(cookiePath);
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public async Task<string?> LoginAsync()
     {
@@ -110,6 +111,7 @@ public class EaAuthService : IAuthService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}\n");
         }
         catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+    }
 }
 
 public class EaLoginForm : Form
@@ -152,6 +154,7 @@ public class EaLoginForm : Form
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [EaLoginForm] {message}\n");
         }
         catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 
     private async void EaLoginForm_Load(object? sender, EventArgs e)
     {

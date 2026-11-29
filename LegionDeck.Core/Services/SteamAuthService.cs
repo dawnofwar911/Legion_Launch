@@ -27,6 +27,7 @@ public class SteamAuthService : IAuthService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] {message}\n");
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public void ClearCookies()
     {
@@ -155,6 +156,7 @@ public class SteamAuthService : IAuthService
                  var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                  File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] Cookie file missing at: {cookieJsonPath}. Falling back to WebView2.\n");
              } catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+        }
 
         if (File.Exists(cookieJsonPath))
         {
@@ -221,6 +223,7 @@ public class SteamAuthService : IAuthService
                     var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                     File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] [Debug] HttpClient direct fetch failed or redirected to login for {url}. Status: {response.StatusCode}. Falling back to WebView2.\n");
                 } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
+            }
             catch (Exception ex)
             {
                 try
@@ -228,6 +231,7 @@ public class SteamAuthService : IAuthService
                     var logPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
                     File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamAuthService] [Warning] HttpClient direct fetch failed: {ex.Message}. Falling back to WebView2.\n");
                 } catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
+            }
         }
 
         // Fallback to WebView2 if HttpClient direct fetch fails or cookies don't exist
@@ -347,7 +351,8 @@ public class SteamLoginForm : Form
                     Task.Run(async () => 
                     {
                         await Task.Delay(2000); // Wait for process to release lock
-                        try { Directory.Delete(path, true); } catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); });
+                        try { Directory.Delete(path, true); } catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
+                    });
                 }
             }
             else
@@ -356,6 +361,7 @@ public class SteamLoginForm : Form
             }
         }
         catch (System.Exception __ex8) { LegionDeck.Core.Services.AppLog.Swallowed(__ex8); }
+    }
 
     private async void SteamLoginForm_Load(object? sender, EventArgs e)
     {

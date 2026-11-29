@@ -267,6 +267,7 @@ public class LocalLibraryService
                         }
                     }
                     catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+                }
             }
         }
         catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
@@ -325,6 +326,7 @@ public class LocalLibraryService
                         }
                     }
                     catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+                }
             }
         }
         catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
@@ -387,8 +389,10 @@ public class LocalLibraryService
                             }
                         }
                         catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
+                    }
                 }
                 catch (System.Exception __ex6) { LegionDeck.Core.Services.AppLog.Swallowed(__ex6); }
+            }
         }
         return games;
     }
@@ -419,6 +423,7 @@ public class LocalLibraryService
                 }
             }
             catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
+        }
 
         // 2. Scan Launcher\Installs for IDs and match with names using the map
         var installPaths = new[] { @"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs", @"SOFTWARE\Ubisoft\Launcher\Installs" };
@@ -481,6 +486,7 @@ public class LocalLibraryService
                 }
             }
             catch (System.Exception __ex8) { LegionDeck.Core.Services.AppLog.Swallowed(__ex8); }
+        }
         return games;
     }
 
@@ -522,6 +528,7 @@ public class LocalLibraryService
                 }
             }
             catch (System.Exception __ex9) { LegionDeck.Core.Services.AppLog.Swallowed(__ex9); }
+        }
 
         return games;
     }
@@ -567,6 +574,7 @@ public class LocalLibraryService
                 }
             }
             catch (System.Exception __ex10) { LegionDeck.Core.Services.AppLog.Swallowed(__ex10); }
+        }
         return games;
     }
 
@@ -626,6 +634,7 @@ public class LocalLibraryService
                         }
                     }
                     catch (System.Exception __ex11) { LegionDeck.Core.Services.AppLog.Swallowed(__ex11); }
+                }
             }
         }
         catch (System.Exception __ex12) { LegionDeck.Core.Services.AppLog.Swallowed(__ex12); }
@@ -659,4 +668,5 @@ public class LocalLibraryService
             File.AppendAllText(path, logMessage + "\n");
         }
         catch (System.Exception __ex13) { LegionDeck.Core.Services.AppLog.Swallowed(__ex13); }
+    }
 }

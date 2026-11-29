@@ -23,6 +23,7 @@ public class GameEnrichmentService
             var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [GameEnrichmentService] {message}\n");
         } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public GameEnrichmentService(ConfigService configService, MetadataService metadataService)
     {
@@ -155,6 +156,7 @@ public class GameEnrichmentService
                     {
                         await Task.Delay(60000); 
                         try { details = await _steamStoreService.GetStoreDetailsAsync(appId); } catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
+                    }
                     catch (System.Exception __ex5) { LegionDeck.Core.Services.AppLog.Swallowed(__ex5); }
 
                     if (details != null)

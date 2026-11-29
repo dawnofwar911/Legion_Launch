@@ -26,6 +26,7 @@ public class SteamWishlistService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [SteamWishlistService] {message}\n");
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public async Task<List<SteamWishlistItem>> GetWishlistAsync(string? specificSteamIdOrName = null)
     {

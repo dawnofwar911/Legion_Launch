@@ -76,6 +76,7 @@ public class BattleNetLibraryService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [BattleNetLibraryService] {message}\n");
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     public async Task<List<LocalLibraryService.InstalledGame>> GetOwnedGamesAsync()
     {

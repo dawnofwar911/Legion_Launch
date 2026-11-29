@@ -71,6 +71,7 @@ public class WmiExplorer
                                 }
                             }
                         } catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+                    }
                 }
             }
             catch (Exception ex)

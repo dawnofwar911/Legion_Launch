@@ -29,6 +29,7 @@ public class UbisoftAuthService : IAuthService
             if (File.Exists(cookiePath)) File.Delete(cookiePath);
         }
         catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
+    }
 
     /// <summary>
     /// Signs out of Ubisoft inside LegionDeck: deletes the saved cookies/status and clears
@@ -43,6 +44,7 @@ public class UbisoftAuthService : IAuthService
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftAuth] {message}\n");
         }
         catch (System.Exception __ex2) { LegionDeck.Core.Services.AppLog.Swallowed(__ex2); }
+    }
 
     public Task SignOutAsync() => StoreSignOut.SignOutAsync("Ubisoft");
 
@@ -139,6 +141,7 @@ public class UbisoftLoginForm : Form
             }
         }
         catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
+    }
 
     // Ubisoft tickets are dot-separated base64url segments; the payload JSON carries "uid".
     private static string? UserIdFromTicket(string ticket)
@@ -154,6 +157,7 @@ public class UbisoftLoginForm : Form
                 if (doc.RootElement.TryGetProperty("uid", out var uid)) return uid.GetString();
             }
             catch (System.Exception __ex4) { LegionDeck.Core.Services.AppLog.Swallowed(__ex4); }
+        }
         return null;
     }
 
@@ -409,6 +413,7 @@ public class UbisoftLoginForm : Form
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftLogin] {message}\n");
         }
         catch (System.Exception __ex7) { LegionDeck.Core.Services.AppLog.Swallowed(__ex7); }
+    }
 
 
     private async void UbisoftLoginForm_Load(object? sender, EventArgs e)
