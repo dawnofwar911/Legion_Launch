@@ -69,14 +69,36 @@ public class LocalLibraryService
         await Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Name key for matching the same game across a store's catalogue and the local install
+    /// (device 29 Nov: Xbox games listed twice, installed and in the cloud, because the names
+    /// differed by ™/®, punctuation or an edition/platform suffix).
+    /// </summary>
+    public static string NormalizeName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        var n = name.ToLowerInvariant().Replace("™", "").Replace("®", "").Replace("©", "").Replace("&", "and");
+        foreach (var suffix in new[] { "for windows 10", "for windows", "windows 10 edition", "windows edition", "(windows)", "(pc)",
+                                       "pc edition", "standard edition", "game preview", "(game preview)" })
+        {
+            var i = n.IndexOf(suffix, StringComparison.Ordinal);
+            if (i > 0) n = n.Remove(i, suffix.Length);
+        }
+        var sb = new System.Text.StringBuilder(n.Length);
+        foreach (var c in n) if (char.IsLetterOrDigit(c)) sb.Append(c);
+        var key = sb.ToString();
+        return key.EndsWith("pc") && key.Length > 4 ? key[..^2] : key;
+    }
+
     public void UpdateInstallationStatus(List<InstalledGame> cloudGames, List<InstalledGame> localGames)
     {
         foreach (var cloudGame in cloudGames)
         {
             // Match by ID if possible, otherwise by name
+            var cloudKey = NormalizeName(cloudGame.Name);
             var localMatch = localGames.FirstOrDefault(l => 
                 (l.Source == cloudGame.Source && l.Id == cloudGame.Id) || 
-                (l.Source == cloudGame.Source && l.Name.Equals(cloudGame.Name, StringComparison.OrdinalIgnoreCase)));
+                (l.Source == cloudGame.Source && NormalizeName(l.Name) == cloudKey));
 
             if (localMatch != null)
             {
