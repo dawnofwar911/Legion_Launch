@@ -31,6 +31,50 @@ public class UbisoftAuthService : IAuthService
         catch { }
     }
 
+    /// <summary>
+    /// Signs out of Ubisoft inside LegionDeck: deletes the saved cookies/status and clears
+    /// Ubisoft's cookies from the shared WebView2 profile, so the next Login shows the sign-in
+    /// page instead of closing straight away (device 29 Nov: couldn't switch/re-enter).
+    /// </summary>
+    public Task SignOutAsync()
+    {
+        var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
+        foreach (var f in new[] { "ubisoft_cookies.json", "ubisoft_status.txt" })
+        {
+            try { var p = Path.Combine(authTokensPath, f); if (File.Exists(p)) File.Delete(p); } catch { }
+        }
+
+        var tcs = new TaskCompletionSource<bool>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var form = new Form { ShowInTaskbar = false, Opacity = 0, Width = 1, Height = 1 };
+                var web = new WebView2();
+                form.Controls.Add(web);
+                form.Load += async (_, _) =>
+                {
+                    try
+                    {
+                        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "WebView2");
+                        var env = await CoreWebView2Environment.CreateAsync(null, folder);
+                        await web.EnsureCoreWebView2Async(env);
+                        var cm = web.CoreWebView2.CookieManager;
+                        foreach (var host in new[] { "https://ubisoft.com", "https://store.ubisoft.com", "https://connect.ubisoft.com", "https://account.ubisoft.com", "https://ubi.com", "https://public-ubiservices.ubi.com" })
+                            foreach (var c in await cm.GetCookiesAsync(host)) cm.DeleteCookie(c);
+                    }
+                    catch { }
+                    finally { tcs.TrySetResult(true); form.Close(); }
+                };
+                Application.Run(form);
+            }
+            catch { tcs.TrySetResult(false); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return tcs.Task;
+    }
+
     public Task<string?> LoginAsync()
     {
         var tcs = new TaskCompletionSource<string?>();

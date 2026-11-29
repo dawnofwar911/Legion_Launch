@@ -169,6 +169,12 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private async void UbisoftSignOut_Click(object sender, RoutedEventArgs e)
+    {
+        await _ubisoftAuth.SignOutAsync();
+        ShowInfoBar("Ubisoft", "Signed out. Use Login to Ubisoft+ to sign in again.", InfoBarSeverity.Informational);
+    }
+
     private async void UbisoftLogin_Click(object sender, RoutedEventArgs e)
     {
         try
