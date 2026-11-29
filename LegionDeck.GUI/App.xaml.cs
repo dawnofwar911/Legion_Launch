@@ -58,10 +58,34 @@ namespace LegionDeck.GUI
         /// Invoked when the application is launched normally by the end user.  Other entry points
         /// will be used such as when the application is launched to open a specific file.
         /// </summary>
+        // One LegionDeck at a time: a second launch (Start menu, autostart, a shortcut) just
+        // brings the running one to the front.
+        private static System.Threading.Mutex? _singleInstance;
+        private const string ActivateEventName = @"Local\LegionDeck.GUI.Activate";
+
+        private bool EnsureSingleInstance()
+        {
+            _singleInstance = new System.Threading.Mutex(true, @"Local\LegionDeck.GUI.SingleInstance", out bool first);
+            if (!first)
+            {
+                try { using var ev = System.Threading.EventWaitHandle.OpenExisting(ActivateEventName); ev.Set(); } catch { }
+                Log("Another LegionDeck is running; asked it to come to the front and exiting.");
+                return false;
+            }
+            var activate = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, ActivateEventName);
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            new System.Threading.Thread(() =>
+            {
+                while (activate.WaitOne()) ui.TryEnqueue(Services.WindowHelper.BringToFront);
+            }) { IsBackground = true, Name = "LegionDeck activate listener" }.Start();
+            return true;
+        }
+
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {
             RotateLogIfLarge();
             Log("OnLaunched started");
+            if (!EnsureSingleInstance()) { Exit(); return; }
             
             var cache = new LegionDeck.Core.Services.LibraryCacheService();
 
@@ -72,6 +96,13 @@ namespace LegionDeck.GUI
             // Play history for Home ("Continue playing"), however the game was started.
             _gameDetectionService.GameStarted += g => LegionDeck.Core.Services.PlayHistoryService.Instance.RecordStarted(g);
             _gameDetectionService.GameStopped += g => LegionDeck.Core.Services.PlayHistoryService.Instance.RecordStopped(g);
+            // Come back to the front when you quit a game, like a console (Settings toggle).
+            _gameDetectionService.GameStopped += g =>
+            {
+                if (!Config.ReturnAfterGame) return;
+                Log($"{g.Name} closed; returning to LegionDeck.");
+                window?.DispatcherQueue.TryEnqueue(Services.WindowHelper.BringToFront);
+            };
 
             _processMonitor.Start();
 
