@@ -169,10 +169,15 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private async void UbisoftSignOut_Click(object sender, RoutedEventArgs e)
+    // One "Sign out" per store: clears LegionDeck's saved sign-in and the store's web session,
+    // so the next Login shows a fresh sign-in page (Alex, 29 Nov: "need a forget for all the sites").
+    private async void StoreSignOut_Click(object sender, RoutedEventArgs e)
     {
-        await _ubisoftAuth.SignOutAsync();
-        ShowInfoBar("Ubisoft", "Signed out. Use Login to Ubisoft+ to sign in again.", InfoBarSeverity.Informational);
+        if (sender is Button { Tag: string store })
+        {
+            await StoreSignOut.SignOutAsync(store);
+            ShowInfoBar(store, $"Signed out of {store}. Use Login to sign in again.", InfoBarSeverity.Informational);
+        }
     }
 
     private async void UbisoftLogin_Click(object sender, RoutedEventArgs e)
