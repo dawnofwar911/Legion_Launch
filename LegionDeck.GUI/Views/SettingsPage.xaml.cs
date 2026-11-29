@@ -242,6 +242,7 @@ public sealed partial class SettingsPage : Page
             if (result == "BattleNetLoggedIn")
             {
                 LibraryUpdateService.ResetUpdateFlag();
+                LibraryUpdateService.ForceBattleNet = true;
                 ShowInfoBar("Battle.net", "Successfully authenticated with Battle.net. You can now refresh your library.", InfoBarSeverity.Success);
             }
         }

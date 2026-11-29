@@ -28,6 +28,13 @@ public class LibraryCacheService
         catch (Exception ex) { Log($"Error saving {source} cache: {ex.Message}"); }
     }
 
+    /// <summary>When this store's list was last saved (UTC), or null if never.</summary>
+    public DateTime? GetLastSavedUtc(string source)
+    {
+        var path = Path.Combine(_cacheFolder, $"{source.ToLower()}_library.json");
+        return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
+    }
+
     public async Task<List<LocalLibraryService.InstalledGame>> LoadLibraryAsync(string source)
     {
         try
