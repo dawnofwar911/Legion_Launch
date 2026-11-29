@@ -6,11 +6,20 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # commit count = build number (1.0.<count>), same as deploy.ps1
+
+      - name: Version
+        shell: pwsh
+        run: echo "LD_VERSION=1.0.$(git rev-list --count HEAD)" >> $env:GITHUB_ENV
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -22,7 +31,7 @@ jobs:
       - name: Publish GUI and CLI
         shell: pwsh
         run: |
-          $common = @('-c','Release','-r','win-x64','--self-contained','true','-p:PublishTrimmed=false','--nologo')
+          $common = @('-c','Release','-r','win-x64','--self-contained','true','-p:PublishTrimmed=false','--nologo',"-p:Version=$env:LD_VERSION")
           dotnet publish LegionDeck.GUI/LegionDeck.GUI.csproj @common -p:Platform=x64 -o artifacts/gui
           dotnet publish LegionDeck.CLI/LegionDeck.CLI.csproj @common -o artifacts/cli
           New-Item -ItemType Directory -Force artifacts/LegionDeck | Out-Null
@@ -34,3 +43,13 @@ jobs:
         with:
           name: LegionDeck-win-x64
           path: artifacts/LegionDeck
+
+      # Every push to main becomes a release that LegionDeck's Settings > Updates can install.
+      - name: Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path artifacts/LegionDeck/* -DestinationPath LegionDeck-win-x64.zip -Force
+          gh release create "v$env:LD_VERSION" LegionDeck-win-x64.zip --title "LegionDeck $env:LD_VERSION" --notes "Built from ${{ github.sha }}" --target ${{ github.sha }}

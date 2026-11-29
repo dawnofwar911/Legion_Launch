@@ -77,6 +77,15 @@
                 </Expander>
                 <Button Content="Save Keys" Click="SaveSettings_Click" UseSystemFocusVisuals="True" />
 
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Updates" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,10,0,0" />
+                    <TextBlock x:Name="UpdateStatusText" Opacity="0.8" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="CheckUpdateButton" Content="Check for updates" Click="CheckUpdate_Click" UseSystemFocusVisuals="True" />
+                        <Button x:Name="InstallUpdateButton" Content="Install update" Click="InstallUpdate_Click" Visibility="Collapsed" Style="{ThemeResource AccentButtonStyle}" UseSystemFocusVisuals="True" />
+                    </StackPanel>
+                </StackPanel>
+
                 <StackPanel Spacing="12">
                     <TextBlock Text="Accounts" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,10,0,0" />
                     <TextBlock Text="Sign-in windows open full screen with a Keyboard button for the touch keyboard." Opacity="0.7" TextWrapping="Wrap" />
