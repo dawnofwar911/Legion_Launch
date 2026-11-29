@@ -56,6 +56,10 @@ public sealed partial class MainPage : Page
                     case Services.GamepadService.GamepadButton.Down:
                     case Services.GamepadService.GamepadButton.Left:
                     case Services.GamepadService.GamepadButton.Right:
+                        // A dialog/flyout is open but focus is still on the page behind it:
+                        // the first press lands inside the popup instead of doing nothing.
+                        if (EnsureFocusInPopup()) break;
+
                         // Recover focus if lost
                         if (Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot) == null)
                         {
@@ -74,6 +78,7 @@ public sealed partial class MainPage : Page
                         Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = GetFocusSearchRoot() });
                         break;
                     case Services.GamepadService.GamepadButton.A:
+                        if (EnsureFocusInPopup()) break;
                         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
                         if (focused is UIElement ui)
                         {
@@ -229,7 +234,7 @@ public sealed partial class MainPage : Page
             Item("Quit LegionDeck", () => Application.Current.Exit());
 
             dialog.Content = panel;
-            dialog.Opened += (_, _) => first.Focus(FocusState.Keyboard);
+            dialog.Opened += (_, _) => FocusSoon(first);
             await dialog.ShowAsync();
         }
         finally { _systemMenuOpen = false; }
@@ -241,6 +246,34 @@ public sealed partial class MainPage : Page
             .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>())
             .FirstOrDefault(i => (i.Tag as string) == tag);
         if (item != null) NavView.SelectedItem = item;
+    }
+
+    // Focus after the dialog has finished laying out; focusing inside Opened directly
+    // was ignored on device (Start menu needed a B press before it responded, 28 Nov).
+    internal static void FocusSoon(Control target)
+    {
+        target.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!target.Focus(FocusState.Keyboard)) target.Focus(FocusState.Programmatic);
+        });
+    }
+
+    /// <summary>If a popup is open and focus is outside it, move focus to its first control.</summary>
+    private bool EnsureFocusInPopup()
+    {
+        var popups = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot);
+        if (popups.Count == 0 || popups[^1].Child is not DependencyObject root) return false;
+
+        var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot) as DependencyObject;
+        for (var p = focused; p != null; p = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(p))
+            if (p == root) return false; // already inside
+
+        if (Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(root) is Control first)
+        {
+            first.Focus(FocusState.Keyboard);
+            return true;
+        }
+        return false;
     }
 
     private bool HasOpenPopup() =>
