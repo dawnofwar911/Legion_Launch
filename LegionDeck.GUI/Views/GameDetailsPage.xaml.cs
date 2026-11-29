@@ -49,8 +49,15 @@ public sealed partial class GameDetailsPage : Page
 
             _ = LoadHardwareInfoAsync(libraryVM);
             _ = LoadIgdbDetailsAsync(libraryVM.Name, libraryVM.GameData.Id);
-            if (libraryVM.GameData.IsInstalled && !string.IsNullOrEmpty(libraryVM.GameData.InstallPath))
-                InstallInfoText.Text = $"Installed in {libraryVM.GameData.InstallPath}";
+            if (libraryVM.GameData.IsInstalled)
+            {
+                UninstallButton.Visibility = Visibility.Visible;
+                if (!string.IsNullOrEmpty(libraryVM.GameData.InstallPath))
+                {
+                    InstallInfoText.Text = $"Installed in {libraryVM.GameData.InstallPath}";
+                    _ = ShowInstallSizeAsync(libraryVM.GameData.InstallPath);
+                }
+            }
 
             // Check cache for hero image first
             var cachedHero = _metadataService.GetHero(libraryVM.GameData.Id);
@@ -286,6 +293,48 @@ public sealed partial class GameDetailsPage : Page
                                                              || Path.GetFileName(p).Equals(Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase));
         GoTweaksRegisteredText.Text = known ? "Recognised by GoTweaks as a game."
             : "LegionDeck tells GoTweaks about this game the first time it's detected running.";
+    }
+
+    // Size on disk and free space on that drive (computed off the UI thread).
+    private async Task ShowInstallSizeAsync(string path)
+    {
+        var (size, free) = await Task.Run(() =>
+        {
+            long total = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+                    total += f.Length;
+            }
+            catch { }
+            long freeBytes = -1;
+            try { freeBytes = new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace; } catch { }
+            return (total, freeBytes);
+        });
+        static string Gb(long b) => $"{b / 1024d / 1024 / 1024:0.0} GB";
+        var text = $"Installed in {path}";
+        if (size > 0) text += $" · {Gb(size)}";
+        if (free >= 0) text += $" · {Gb(free)} free on {Path.GetPathRoot(path)}";
+        DispatcherQueue.TryEnqueue(() => InstallInfoText.Text = text);
+    }
+
+    // Hands off to the store's own uninstall (Steam has a direct link); everything else
+    // opens Windows' Installed apps, where the game can be removed.
+    private async void UninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_gameViewModel is not LibraryGameViewModel vm) return;
+        var dialog = new ContentDialog
+        {
+            Title = $"Uninstall {vm.Name}?",
+            Content = vm.Source == "Steam" ? "Steam will ask you to confirm." : $"This opens Windows' Installed apps, where you can remove it ({vm.Source} games are removed there or in {vm.Source}'s app).",
+            PrimaryButtonText = "Continue",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = this.XamlRoot
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        var uri = vm.Source == "Steam" ? $"steam://uninstall/{vm.GameData.Id}" : "ms-settings:appsfeatures";
+        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); } catch { }
     }
 
     private void UpdateFavouriteButton(LibraryGameViewModel vm) =>
