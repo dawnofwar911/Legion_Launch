@@ -133,9 +133,11 @@ public sealed partial class LibraryPage : Page
                 this.DispatcherQueue.TryEnqueue(() => {
                     if (LibraryUpdateService.LastErrors.TryGetValue("Battle.net", out var bnetError))
                     {
-                        SyncInfoBar.Message = bnetError;
-                        SyncInfoBar.Severity = InfoBarSeverity.Warning;
-                        SyncInfoBar.Title = "Battle.net Sync Warning";
+                        // Battle.net's web session lapses on its own; the saved game list still shows,
+                        // so this is a note rather than a warning.
+                        SyncInfoBar.Message = "Showing your saved Battle.net games. Sign in again from Settings to refresh them.";
+                        SyncInfoBar.Severity = InfoBarSeverity.Informational;
+                        SyncInfoBar.Title = "Battle.net";
                         SyncInfoBar.IsOpen = true;
                     }
                     else
