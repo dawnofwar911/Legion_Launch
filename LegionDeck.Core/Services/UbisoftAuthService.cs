@@ -36,6 +36,16 @@ public class UbisoftAuthService : IAuthService
     /// Ubisoft's cookies from the shared WebView2 profile, so the next Login shows the sign-in
     /// page instead of closing straight away (device 29 Nov: couldn't switch/re-enter).
     /// </summary>
+    private static void LogStatic(string message)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log");
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [UbisoftAuth] {message}\n");
+        }
+        catch { }
+    }
+
     public Task SignOutAsync()
     {
         var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
@@ -59,9 +69,29 @@ public class UbisoftAuthService : IAuthService
                         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "WebView2");
                         var env = await CoreWebView2Environment.CreateAsync(null, folder);
                         await web.EnsureCoreWebView2Async(env);
+                        // Cookies alone weren't enough (device 29 Nov: still signed in after Sign out):
+                        // Ubisoft Connect keeps its session in site storage too. Clear everything for
+                        // Ubisoft's origins only, so EA/Steam sign-ins in the shared profile survive.
+                        var origins = new[] { "https://www.ubisoft.com", "https://ubisoft.com", "https://store.ubisoft.com",
+                            "https://connect.ubisoft.com", "https://account.ubisoft.com", "https://public-ubiservices.ubi.com",
+                            "https://ubiservices.ubi.com", "https://uss.ecom.ubi.com" };
+                        foreach (var origin in origins)
+                        {
+                            try
+                            {
+                                await web.CoreWebView2.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin",
+                                    JsonSerializer.Serialize(new { origin, storageTypes = "all" }));
+                            }
+                            catch (Exception ex) { LogStatic($"Clear storage for {origin} failed: {ex.Message}"); }
+                        }
                         var cm = web.CoreWebView2.CookieManager;
-                        foreach (var host in new[] { "https://ubisoft.com", "https://store.ubisoft.com", "https://connect.ubisoft.com", "https://account.ubisoft.com", "https://ubi.com", "https://public-ubiservices.ubi.com" })
-                            foreach (var c in await cm.GetCookiesAsync(host)) cm.DeleteCookie(c);
+                        int deleted = 0;
+                        foreach (var c in await cm.GetCookiesAsync(null))
+                        {
+                            if (c.Domain.Contains("ubisoft.com", StringComparison.OrdinalIgnoreCase) || c.Domain.Contains("ubi.com", StringComparison.OrdinalIgnoreCase))
+                            { cm.DeleteCookie(c); deleted++; }
+                        }
+                        LogStatic($"Signed out of Ubisoft: cleared site data for {origins.Length} origins and {deleted} cookie(s).");
                     }
                     catch { }
                     finally { tcs.TrySetResult(true); form.Close(); }
