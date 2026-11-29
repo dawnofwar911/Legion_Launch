@@ -28,6 +28,7 @@
                             <TextBlock x:Name="GameSource" FontSize="15" FontWeight="SemiBold" Foreground="White" />
                         </Border>
                         <TextBlock x:Name="GameTitle" FontSize="44" FontWeight="Bold" Foreground="White" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="GameFacts" FontSize="16" Foreground="White" Opacity="0.85" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Button x:Name="PlayButton" Content="Play" Background="#FF27AE60" Foreground="White" FontSize="18" Width="200" Height="52" Click="PlayButton_Click" Visibility="Collapsed" UseSystemFocusVisuals="True">
                                 <Button.Resources>
@@ -58,6 +59,9 @@
                     <StackPanel Spacing="10">
                         <TextBlock Text="About" FontSize="20" FontWeight="SemiBold" />
                         <TextBlock x:Name="GameDescription" FontSize="16" TextWrapping="Wrap" Opacity="0.9" LineHeight="24" />
+                        <ScrollViewer x:Name="ScreenshotsScroller" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" Margin="0,16,0,0">
+                            <StackPanel x:Name="ScreenshotsPanel" Orientation="Horizontal" Spacing="12" />
+                        </ScrollViewer>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Spacing="16">
@@ -67,7 +71,8 @@
                             <TextBlock Text="Performance profile" FontWeight="SemiBold" FontSize="16" Margin="0,8,0,0" />
                             <TextBlock x:Name="GoTweaksProfileText" TextWrapping="Wrap" Opacity="0.8"
                                        Text="GoTweaks applies this game's own profile (TDP, fans, controller) when it starts. Change it from the GoTweaks widget in Game Bar while you play." />
-                            <TextBlock x:Name="GoTweaksRegisteredText" Opacity="0.7" FontSize="13" />
+                            <TextBlock x:Name="GoTweaksRegisteredText" Opacity="0.7" FontSize="13" TextWrapping="Wrap" />
+                            <TextBlock x:Name="InstallInfoText" Opacity="0.7" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0" />
                         </StackPanel>
 
                         <StackPanel x:Name="SubscriptionPanel" Spacing="10" Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" Visibility="Collapsed">

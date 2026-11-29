@@ -46,6 +46,9 @@ public sealed partial class GameDetailsPage : Page
             SetBadgeColor(libraryVM.Source);
 
             _ = LoadHardwareInfoAsync(libraryVM);
+            _ = LoadIgdbDetailsAsync(libraryVM.Name, libraryVM.GameData.Id);
+            if (libraryVM.GameData.IsInstalled && !string.IsNullOrEmpty(libraryVM.GameData.InstallPath))
+                InstallInfoText.Text = $"Installed in {libraryVM.GameData.InstallPath}";
 
             // Check cache for hero image first
             var cachedHero = _metadataService.GetHero(libraryVM.GameData.Id);
@@ -86,6 +89,7 @@ public sealed partial class GameDetailsPage : Page
             GameTitle.Text = wishlistVM.Name;
             GameSource.Text = "Steam";
             SetBadgeColor("Steam");
+            _ = LoadIgdbDetailsAsync(wishlistVM.Name ?? "", wishlistVM.AppId.ToString());
             
             var cachedHero = _metadataService.GetHero(wishlistVM.AppId.ToString());
             if (!string.IsNullOrEmpty(cachedHero))
@@ -266,7 +270,7 @@ public sealed partial class GameDetailsPage : Page
         var history = PlayHistoryService.Instance.GetRecent(int.MaxValue)
             .FirstOrDefault(h => h.Game.Source == vm.Source && h.Game.Id == vm.GameData.Id);
         PlaytimeText.Text = history == null ? "Not played from LegionDeck yet"
-            : $"Played {TimeSpan.FromSeconds(history.TotalSeconds).TotalHours:0.#} h · last {history.LastPlayedUtc.ToLocalTime():d MMM, HH:mm}";
+            : $"{FormatPlaytime(history.TotalSeconds)} · last played {history.LastPlayedUtc.ToLocalTime():d MMM, HH:mm}";
 
         var list = await LegionDeck.Core.GoTweaks.GoTweaksService.Instance.GetRegisteredGameExecutablesAsync();
         if (list == null) { GoTweaksRegisteredText.Text = "GoTweaks isn't running."; return; }
@@ -275,6 +279,57 @@ public sealed partial class GameDetailsPage : Page
                                                              || Path.GetFileName(p).Equals(Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase));
         GoTweaksRegisteredText.Text = known ? "Recognised by GoTweaks as a game."
             : "LegionDeck tells GoTweaks about this game the first time it's detected running.";
+    }
+
+    private static string FormatPlaytime(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(seconds);
+        if (t.TotalMinutes < 1) return "Just started";
+        if (t.TotalHours < 1) return $"Played {(int)t.TotalMinutes} min";
+        return $"Played {t.TotalHours:0.#} h";
+    }
+
+    // Year · developer · genres · rating, plus screenshots, from IGDB (cached per game).
+    private async Task LoadIgdbDetailsAsync(string name, string cacheId)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return;
+        IgdbService.GameDetails? details = null;
+        var key = cacheId + "#igdb";
+        var cached = _metadataService.GetDescription(key);
+        if (!string.IsNullOrEmpty(cached))
+        {
+            try { details = System.Text.Json.JsonSerializer.Deserialize<IgdbService.GameDetails>(cached); } catch { }
+        }
+        if (details == null)
+        {
+            details = await _igdbService.GetGameDetailsAsync(name);
+            if (details == null) return;
+            _metadataService.SetDescription(key, System.Text.Json.JsonSerializer.Serialize(details));
+        }
+
+        var parts = new System.Collections.Generic.List<string>();
+        if (details.Year is int y) parts.Add(y.ToString());
+        if (!string.IsNullOrEmpty(details.Developer)) parts.Add(details.Developer!);
+        if (details.Genres.Count > 0) parts.Add(string.Join(", ", details.Genres.Take(3)));
+        if (details.Rating is int r) parts.Add($"★ {r}");
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            GameFacts.Text = string.Join("  ·  ", parts);
+            if (string.IsNullOrEmpty(GameDescription.Text) || GameDescription.Text.StartsWith("This game is"))
+                if (!string.IsNullOrEmpty(details.Summary)) GameDescription.Text = details.Summary;
+            ScreenshotsPanel.Children.Clear();
+            foreach (var url in details.Screenshots)
+            {
+                ScreenshotsPanel.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    Width = 400, Height = 225,
+                    Child = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(url)) }
+                });
+            }
+            ScreenshotsScroller.Visibility = details.Screenshots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        });
     }
 
     private void StackPanel_Loaded(object sender, RoutedEventArgs e)
