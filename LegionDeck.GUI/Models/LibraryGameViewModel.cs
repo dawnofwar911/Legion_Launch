@@ -34,6 +34,7 @@ public class LibraryGameViewModel : INotifyPropertyChanged
             {
                 _imgCapsule = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(CoverImage));
             }
         }
     }
@@ -49,6 +50,21 @@ public class LibraryGameViewModel : INotifyPropertyChanged
         return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeFile || uri.Scheme == "ms-appx" || uri.Scheme == "ms-appdata")
             ? value : null!;
+    }
+
+    /// <summary>
+    /// The cover as an ImageSource. Binding Image.Source to the string made x:Bind call
+    /// XamlBindingHelper.ConvertValue, which throws ArgumentException("value") for null/empty
+    /// (device 30 Nov: Home crashed on every start). Null here just leaves the tile blank.
+    /// </summary>
+    public Microsoft.UI.Xaml.Media.ImageSource? CoverImage
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_imgCapsule)) return null;
+            try { return new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(_imgCapsule)); }
+            catch (Exception ex) { AppLog.Swallowed(ex); return null; }
+        }
     }
 
     public string Source => GameData.Source;
