@@ -40,7 +40,8 @@
                   UseSystemFocusVisuals="True"
                   TabFocusNavigation="Cycle"
                   KeyDown="WishlistGridView_KeyDown"
-                  GettingFocus="WishlistGridView_GettingFocus">
+                  GettingFocus="WishlistGridView_GettingFocus"
+                  GotFocus="Grid_BringFocusedIntoView">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
                     <StackPanel Width="200" Margin="6" Spacing="6">
@@ -55,7 +56,7 @@
                             </Border>
                         </Grid>
                         <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
-                        <TextBlock Text="{x:Bind PriceText}" Visibility="{x:Bind PriceVisibility}" FontSize="13" Opacity="0.85" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind DetailText}" FontSize="13" Opacity="0.85" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="Lowest price ever" Visibility="{x:Bind LowestEverVisibility}" Foreground="#FF2ECC71" FontWeight="SemiBold" FontSize="12" />
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Border Background="#FF107C10" CornerRadius="4" Padding="6,2" Visibility="{x:Bind GamePassVisibility}">

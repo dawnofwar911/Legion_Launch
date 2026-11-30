@@ -106,10 +106,10 @@ public sealed partial class WishlistPage : Page
                 // The cache is shown straight away, but refresh it in the background when it's old
                 // or predates price and subscription data (otherwise prices and Game Pass badges never appear).
                 var age = DateTime.Now - File.GetLastWriteTime(_cachePath);
-                bool noEnrichment = Wishlist.All(w => w.BestPrice == null && !w.IsOnGamePass && !w.IsOnEaPlay && !w.IsOnUbisoftPlus && !w.UserHasAccess);
+                bool noEnrichment = Wishlist.Any(w => w.CacheVersion < SteamWishlistItemViewModel.CurrentCacheVersion);
                 if (age > TimeSpan.FromHours(12) || noEnrichment)
                 {
-                    Log($"Wishlist cache is {(noEnrichment ? "missing prices/subscriptions" : $"{age.TotalHours:F0} h old")}; refreshing in the background.");
+                    Log($"Wishlist cache is {(noEnrichment ? "from an older version" : $"{age.TotalHours:F0} h old")}; refreshing in the background.");
                     _ = SyncWishlistAsync();
                 }
             }
@@ -240,10 +240,15 @@ public sealed partial class WishlistPage : Page
                 await semaphore.WaitAsync();
                 try
                 {
-                    var name = await _wishlistService.GetAppDetailsAsync(item.AppId);
-                    if (name != null) item.Name = name;
+                    var info = await _wishlistService.GetAppInfoAsync(item.AppId);
+                    if (info?.Name != null) item.Name = info.Name;
+                    if (info != null)
+                    {
+                        item.ReleaseDateComingSoon = info.ComingSoon;
+                        item.ReleaseDate = info.ReleaseDate;
+                    }
 
-                    var vm = new SteamWishlistItemViewModel(item);
+                    var vm = new SteamWishlistItemViewModel(item) { SteamPriceText = info?.SteamPrice, CacheVersion = SteamWishlistItemViewModel.CurrentCacheVersion };
                     
                     bool artFound = false;
                     var sgdbArt = await _sgdbService.GetVerticalCoverAsync(item.AppId);
@@ -429,5 +434,13 @@ public sealed partial class WishlistPage : Page
              _ = SyncWishlistAsync();
              e.Handled = true;
         }
+    }
+
+    // The focus border sits outside the tile; scroll far enough that the whole border shows
+    // (device 30 Nov: it was cut off on the bottom row).
+    private void Grid_BringFocusedIntoView(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is GridViewItem gvi)
+            gvi.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, TargetRect = new Windows.Foundation.Rect(-12, -24, gvi.ActualWidth + 24, gvi.ActualHeight + 56) });
     }
 }

@@ -41,6 +41,20 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
     public Visibility CutVisibility => PriceCut > 0 && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
     public Visibility LowestEverVisibility => BestPrice.HasValue && HistoricalLow.HasValue && HistoricalLow > 0 && BestPrice <= HistoricalLow && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>Bump when the sync adds data, so older caches are refreshed in the background.</summary>
+    public const int CurrentCacheVersion = 2;
+    public int CacheVersion { get; set; }
+    public string? SteamPriceText { get; set; }
+
+    /// <summary>One line under every tile: the best deal, the release date, or the Steam price.</summary>
+    public string DetailText =>
+        UserHasAccess ? "Included with your subscription"
+        : BestPrice.HasValue ? PriceText
+        : ReleaseDateComingSoon ? (string.IsNullOrWhiteSpace(ReleaseDate) || ReleaseDate.Contains("To be announced", StringComparison.OrdinalIgnoreCase)
+            ? "Coming soon" : $"Coming {ReleaseDate}")
+        : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
+        : "No deals found";
+
     public string AccessStatus => UserHasAccess ? "FREE TO PLAY" : "";
     public Visibility AccessVisibility => UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
 }

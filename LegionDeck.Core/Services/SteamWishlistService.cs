@@ -115,22 +115,35 @@ public class SteamWishlistService
         return wishlist;
     }
 
-    public async Task<string?> GetAppDetailsAsync(int appId)
+    public record AppInfo(string? Name, bool ComingSoon, string ReleaseDate, string? SteamPrice);
+
+    public async Task<string?> GetAppDetailsAsync(int appId) => (await GetAppInfoAsync(appId))?.Name;
+
+    /// <summary>Name, release status and UK Steam price from the public store API.</summary>
+    public async Task<AppInfo?> GetAppInfoAsync(int appId)
     {
-        // Use a local HttpClient for non-authenticated public API calls
         using var httpClient = new HttpClient();
-        var url = $"https://store.steampowered.com/api/appdetails/?appids={appId}&cc=us&l=en";
+        var url = $"https://store.steampowered.com/api/appdetails/?appids={appId}&cc=gb&l=en";
         try
         {
-            var response = await httpClient.GetStringAsync(url);
-            using var doc = JsonDocument.Parse(response);
-            if (doc.RootElement.TryGetProperty(appId.ToString(), out var appElement) &&
-                appElement.TryGetProperty("success", out var successElement) &&
-                successElement.GetBoolean() == true &&
-                appElement.TryGetProperty("data", out var dataElement) &&
-                dataElement.TryGetProperty("name", out var nameElement))
+            using var doc = JsonDocument.Parse(await httpClient.GetStringAsync(url));
+            if (doc.RootElement.TryGetProperty(appId.ToString(), out var app) &&
+                app.TryGetProperty("success", out var ok) && ok.GetBoolean() &&
+                app.TryGetProperty("data", out var data))
             {
-                return nameElement.GetString();
+                var name = data.TryGetProperty("name", out var n) ? n.GetString() : null;
+                bool soon = false; string date = "";
+                if (data.TryGetProperty("release_date", out var rd))
+                {
+                    soon = rd.TryGetProperty("coming_soon", out var cs) && cs.ValueKind == JsonValueKind.True;
+                    date = rd.TryGetProperty("date", out var d) ? d.GetString() ?? "" : "";
+                }
+                string? price = null;
+                if (data.TryGetProperty("price_overview", out var po) && po.TryGetProperty("final_formatted", out var ff))
+                    price = ff.GetString();
+                else if (data.TryGetProperty("is_free", out var free) && free.ValueKind == JsonValueKind.True)
+                    price = "Free";
+                return new AppInfo(name, soon, date, price);
             }
         }
         catch (Exception ex)
