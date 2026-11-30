@@ -68,9 +68,16 @@ public class SteamWishlistService
                 if (doc.RootElement.TryGetProperty("rgWishlist", out var rgWishlist))
                 {
                     Log("Successfully retrieved wishlist IDs from Dynamic Store.");
+                    // Steam can leave owned games on the wishlist (device 30 Nov: Kingdom Come:
+                    // Deliverance, owned on Steam). Drop anything in rgOwnedApps.
+                    var ownedIds = new HashSet<int>();
+                    if (doc.RootElement.TryGetProperty("rgOwnedApps", out var ownedEl) && ownedEl.ValueKind == JsonValueKind.Array)
+                        foreach (var o in ownedEl.EnumerateArray()) if (o.TryGetInt32(out var oid)) ownedIds.Add(oid);
+                    var skipped = new List<int>();
                     foreach (var id in rgWishlist.EnumerateArray())
                     {
                         var appId = id.GetInt32();
+                        if (ownedIds.Contains(appId)) { skipped.Add(appId); continue; }
                         wishlist.Add(new SteamWishlistItem 
                         { 
                             AppId = appId, 
@@ -78,7 +85,9 @@ public class SteamWishlistService
                         });
                     }
 
-                    if (wishlist.Count == 0)
+                    if (skipped.Count > 0) AppLog.Write("wishlist", $"Skipped {skipped.Count} owned app(s) still on the Steam wishlist: {string.Join(", ", skipped)}");
+
+                    if (wishlist.Count == 0 && skipped.Count == 0)
                     {
                         // Check if it looks like a guest session (empty owned apps usually means guest)
                         if (doc.RootElement.TryGetProperty("rgOwnedApps", out var rgOwnedApps) && 
