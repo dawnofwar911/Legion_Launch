@@ -55,16 +55,14 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
         OwnedOn != null ? $"In your {OwnedOn} library"
         : UserHasAccess ? "Included with your subscription"
         : BestPrice.HasValue ? PriceText
-        : ReleaseDateComingSoon ? "Not out yet"
-        : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
-        : "No deals found";
+                : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
+        : ReleaseDateComingSoon ? "No pre-order deals yet" : "No deals found";
 
-    /// <summary>Release line under every tile: "Released 6 Feb 2018", "Coming 2027", "Coming soon".</summary>
+    /// <summary>Release line only for games not out yet: "Coming 2027", "Coming soon" (Alex, 30 Nov: released games don't need a date).</summary>
     public string ReleaseText =>
-        ReleaseDateComingSoon
-            ? (string.IsNullOrWhiteSpace(ReleaseDate) || ReleaseDate.Contains("To be announced", StringComparison.OrdinalIgnoreCase)
-                ? "Coming soon" : $"Coming {ReleaseDate}")
-            : string.IsNullOrWhiteSpace(ReleaseDate) ? "" : $"Released {ReleaseDate}";
+        !ReleaseDateComingSoon ? ""
+        : string.IsNullOrWhiteSpace(ReleaseDate) || ReleaseDate.Contains("To be announced", StringComparison.OrdinalIgnoreCase)
+            ? "Coming soon" : $"Coming {ReleaseDate}";
     public Visibility ReleaseVisibility => string.IsNullOrEmpty(ReleaseText) ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>Cover as an ImageSource; binding Image.Source to a string crashes x:Bind on null/"" (see XamlBindingSafetyTests).</summary>

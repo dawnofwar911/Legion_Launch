@@ -180,7 +180,8 @@ public sealed partial class WishlistPage : Page
                 i.OwnedOn = owned.TryGetValue(LocalLibraryService.NormalizeName(i.Name), out var store) ? store : null;
             var n = items.Count(i => i.OwnedOn != null);
             if (n > 0) AppLog.Write("wishlist", $"{n} wishlist games are already in a library: " + string.Join(", ", items.Where(i => i.OwnedOn != null).Select(i => $"{i.Name} ({i.OwnedOn})")));
-            return items.OrderBy(i => i.OwnedOn != null).ToList();
+            // Owned elsewhere goes first: the point is to spot games you can already install from another store (Alex, 30 Nov).
+            return items.OrderByDescending(i => i.OwnedOn != null).ToList();
         }
         catch (Exception ex) { AppLog.Swallowed(ex); return items; }
     }
