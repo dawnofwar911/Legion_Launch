@@ -62,11 +62,10 @@ public sealed partial class MainPage : Page
                         // the first press lands inside the popup instead of doing nothing.
                         if (EnsureFocusInPopup()) break;
 
-                        // Recover focus if lost
-                        if (Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot) == null)
-                        {
-                            ContentFrame.Focus(FocusState.Programmatic);
-                        }
+                        // Focus lost, or sitting on the page/frame/scroller itself (wishlist game page,
+                        // device 30 Nov: "selected the whole page"): the first press lands on the
+                        // page's first control instead of doing nothing.
+                        if (RecoverPageFocus()) break;
                         
                         var dir = button switch 
                         {
@@ -77,7 +76,11 @@ public sealed partial class MainPage : Page
                         };
                         
                         // Inside a dialog, flyout or dropdown, move focus within it, not the page behind.
-                        Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = GetFocusSearchRoot() });
+                        bool moved = Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocus(dir, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = GetFocusSearchRoot() });
+                        // Nothing focusable that way (screenshots and text under the game page's
+                        // buttons): scroll the page instead, the way Big Picture does.
+                        if (!moved && !HasOpenPopup() && dir is Microsoft.UI.Xaml.Input.FocusNavigationDirection.Up or Microsoft.UI.Xaml.Input.FocusNavigationDirection.Down)
+                            ScrollFocusedPage(dir == Microsoft.UI.Xaml.Input.FocusNavigationDirection.Down ? 1 : -1);
                         break;
                     case Services.GamepadService.GamepadButton.A:
                         if (EnsureFocusInPopup()) break;
@@ -371,6 +374,37 @@ public sealed partial class MainPage : Page
         int current = items.IndexOf(NavView.SelectedItem as NavigationViewItem);
         int next = ((current < 0 ? 0 : current + delta) % items.Count + items.Count) % items.Count;
         NavView.SelectedItem = items[next];
+    }
+
+    /// <summary>
+    /// When nothing useful has focus (null, or the Frame/Page/ScrollViewer itself), focus the
+    /// current page's first focusable control. Returns true if it moved focus.
+    /// </summary>
+    private bool RecoverPageFocus()
+    {
+        if (HasOpenPopup()) return false;
+        var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
+        if (focused is not (null or Frame or Page or ScrollViewer)) return false;
+        if (ContentFrame.Content is not DependencyObject root) return false;
+        if (Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(root) is Control first && first is not ScrollViewer)
+            return first.Focus(FocusState.Keyboard);
+        ContentFrame.Focus(FocusState.Programmatic);
+        return false;
+    }
+
+    /// <summary>D-pad with nowhere to move: scroll the scroller around the focus (or the page) by ~40% of a screen.</summary>
+    private void ScrollFocusedPage(int direction)
+    {
+        ScrollViewer? sv = null;
+        var el = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot) as DependencyObject;
+        while (el != null && sv == null)
+        {
+            el = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(el);
+            if (el is ScrollViewer candidate && candidate.ScrollableHeight > 0) sv = candidate;
+        }
+        sv ??= FindDescendant<ScrollViewer>(ContentFrame.Content as DependencyObject);
+        if (sv == null || sv.ScrollableHeight <= 0) return;
+        sv.ChangeView(null, Math.Clamp(sv.VerticalOffset + direction * sv.ViewportHeight * 0.4, 0, sv.ScrollableHeight), null);
     }
 
     // LT/RT: scroll the current page by roughly one screen.
