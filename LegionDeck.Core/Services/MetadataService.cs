@@ -41,12 +41,14 @@ public class MetadataService
     // (Steam ids are numeric and use Steam's own art, so they're kept).
     private void ClearGuessedCoversOnce(string folder)
     {
-        var marker = Path.Combine(folder, "covers_v3.marker");
+        var marker = Path.Combine(folder, "covers_v4.marker");
         if (File.Exists(marker)) return;
         try
         {
             lock (_lock)
             {
+                // v4 (30 Nov): covers now prefer Steam's official capsule and SteamGridDB's
+                // official-style grids, so fan art (AC Odyssey, Lossless Scaling) is replaced.
                 // v3: clear everything. v2 kept numeric ids assuming they were Steam, but Ubisoft
                 // ids are numeric too, so Assassin's Creed Odyssey kept its wrong cover (29 Nov).
                 _coverCache.Clear();

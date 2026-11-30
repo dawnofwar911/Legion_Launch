@@ -86,7 +86,7 @@ public class GameEnrichmentService
                 try 
                 {
                     var cached = _metadataService.GetCover(idStr);
-                    if (string.IsNullOrEmpty(cached) || cached.Contains("steamstatic.com"))
+                    if (string.IsNullOrEmpty(cached) || (cached.Contains("steamstatic.com") && !cached.Contains("library_600x900")))
                     {
                         string? sgdbCover = null;
                         

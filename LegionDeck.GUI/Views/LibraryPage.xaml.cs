@@ -270,7 +270,7 @@ public sealed partial class LibraryPage : Page
             if (!stateClaimed && !stateUnclaimed) ownerMatch = true;
 
             bool textMatch = string.IsNullOrWhiteSpace(SearchBox?.Text) || g.Name.Contains(SearchBox.Text, StringComparison.OrdinalIgnoreCase);
-            bool notHidden = !_metadataService.IsHidden(g.GameData.Id);
+            bool notHidden = !_metadataService.IsHidden(g.GameData.Id) && !CompanionTools.IsTool(g.GameData.Id, g.Source, g.Name);
 
             bool favMatch = !favouritesOnly || FavoritesService.Instance.IsFavorite(g.Source, g.GameData.Id);
 
