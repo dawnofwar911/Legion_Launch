@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -389,12 +390,25 @@ public sealed partial class GameDetailsPage : Page
             ScreenshotsPanel.Children.Clear();
             foreach (var url in details.Screenshots)
             {
-                ScreenshotsPanel.Children.Add(new Border
+                // A focusable wrapper so the D-pad can land on screenshots (device 30 Nov:
+                // couldn't reach them); focusing one scrolls it into view on both axes.
+                var shot = new Button
                 {
+                    Padding = new Thickness(0),
                     CornerRadius = new CornerRadius(8),
-                    Width = 400, Height = 225,
-                    Child = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(url)) }
-                });
+                    Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    UseSystemFocusVisuals = true,
+                    Content = new Border
+                    {
+                        CornerRadius = new CornerRadius(8),
+                        Width = 400, Height = 225,
+                        Child = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(url)) }
+                    }
+                };
+                AutomationProperties.SetName(shot, "Screenshot");
+                shot.GotFocus += (s, _) => ((FrameworkElement)s).StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5 });
+                ScreenshotsPanel.Children.Add(shot);
             }
             ScreenshotsScroller.Visibility = details.Screenshots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         });
