@@ -40,8 +40,8 @@ public class GameEnrichmentService
         name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\b(GOTY|Game of the Year|Definitive|Ultimate|Deluxe|Standard|Collector's|Remastered|Classic|Edition|PC|Xbox|PlayStation|Switch)\b\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         // Remove text in parentheses if it's not a year (e.g., (2020), but not (Ultimate Edition))
         name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\((?!(\d{4}|\w+ Edition))\b.*?\)", "");
-        // Only remove prefixes if they are well-known publisher/series prefixes and not part of game title
-        name = System.Text.RegularExpressions.Regex.Replace(name, @"\b(Sid Meier's|Tom Clancy's|Assassin's Creed)\b", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // Series names are NOT stripped: "Assassin's Creed Odyssey" became "Odyssey" and matched
+        // "Odyssey Reborn" on SteamGridDB (device 30 Nov).
         return name.Trim();
     }
 

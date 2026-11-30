@@ -19,7 +19,7 @@ namespace LegionDeck.GUI.Views;
 public sealed partial class WishlistPage : Page
 {
     private ObservableCollection<SteamWishlistItemViewModel> Wishlist { get; } = new();
-    private readonly SteamWishlistService _wishlistService = new();
+    private readonly SteamWishlistService _wishlistService = new(App.Config);
     private readonly SubscriptionLibraryService _subLibraryService = new();
     private readonly ItadApiService _itadService;
     private readonly SteamGridDbService _sgdbService;
@@ -161,29 +161,64 @@ public sealed partial class WishlistPage : Page
     }
 
     /// <summary>
-    /// Steam keeps games on the wishlist when they're owned on another store (device 30 Nov:
-    /// Kingdom Come: Deliverance). Mark those from the cached libraries and move them to the end.
+    /// Games you already own on Steam are dropped (Steam's own list can lag, or come from the
+    /// saved copy when Steam can't be reached). Games owned on another store stay, labelled with
+    /// that store and listed first, so you can install them from there instead (Alex, 30 Nov).
     /// </summary>
     private static async Task<List<SteamWishlistItemViewModel>> MarkOwnedAsync(List<SteamWishlistItemViewModel> items)
     {
         try
         {
             var cache = new LibraryCacheService();
+            var steam = await cache.LoadLibraryAsync("Steam");
+            var steamIds = new HashSet<string>(steam.Select(g => g.Id));
+            var steamNames = new HashSet<string>(steam.Select(g => LocalLibraryService.NormalizeName(g.Name)).Where(k => k.Length > 0));
+            var dropped = items.Where(i => steamIds.Contains(i.AppId.ToString()) || steamNames.Contains(LocalLibraryService.NormalizeName(i.Name))).ToList();
+            if (dropped.Count > 0)
+                AppLog.Write("wishlist", $"Hiding {dropped.Count} wishlist games you own on Steam: " + string.Join(", ", dropped.Select(d => d.Name)));
+            items = items.Except(dropped).ToList();
+
             var owned = new Dictionary<string, string>();
-            foreach (var store in new[] { "Steam", "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
+            foreach (var store in new[] { "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
                 foreach (var g in await cache.LoadLibraryAsync(store))
                 {
                     var key = LocalLibraryService.NormalizeName(g.Name);
                     if (key.Length > 0) owned.TryAdd(key, store);
                 }
+            // Installed games from any launcher count too.
+            try
+            {
+                foreach (var g in await Task.Run(() => new LocalLibraryService().GetInstalledGames()))
+                {
+                    var key = LocalLibraryService.NormalizeName(g.Name);
+                    if (key.Length > 0) owned.TryAdd(key, g.Source);
+                }
+            }
+            catch (Exception ex) { AppLog.Swallowed(ex); }
+
             foreach (var i in items)
                 i.OwnedOn = owned.TryGetValue(LocalLibraryService.NormalizeName(i.Name), out var store) ? store : null;
             var n = items.Count(i => i.OwnedOn != null);
-            if (n > 0) AppLog.Write("wishlist", $"{n} wishlist games are already in a library: " + string.Join(", ", items.Where(i => i.OwnedOn != null).Select(i => $"{i.Name} ({i.OwnedOn})")));
-            // Owned elsewhere goes first: the point is to spot games you can already install from another store (Alex, 30 Nov).
+            if (n > 0) AppLog.Write("wishlist", $"{n} wishlist games are already in another library: " + string.Join(", ", items.Where(i => i.OwnedOn != null).Select(i => $"{i.Name} ({i.OwnedOn})")));
             return items.OrderByDescending(i => i.OwnedOn != null).ToList();
         }
         catch (Exception ex) { AppLog.Swallowed(ex); return items; }
+    }
+
+    /// <summary>Swap in a refreshed list, keeping the focused game selected where possible.</summary>
+    private void ReplaceWishlist(List<SteamWishlistItemViewModel> ordered)
+    {
+        var selectedId = (WishlistGridView.SelectedItem as SteamWishlistItemViewModel)?.AppId;
+        bool hadFocus = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) is GridViewItem;
+        Wishlist.Clear();
+        foreach (var i in ordered) Wishlist.Add(i);
+        var idx = selectedId is int id ? ordered.FindIndex(i => i.AppId == id) : -1;
+        if (idx < 0 && ordered.Count > 0) idx = 0;
+        if (idx < 0) return;
+        WishlistGridView.SelectedIndex = idx;
+        if (hadFocus)
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                (WishlistGridView.ContainerFromIndex(idx) as Control)?.Focus(FocusState.Keyboard));
     }
 
     private async Task SaveToCache(List<SteamWishlistItemViewModel> items)
@@ -236,7 +271,10 @@ public sealed partial class WishlistPage : Page
     private async Task SyncWishlistAsync(bool retryOnAuthFailure = true)
     {
         Log("SyncWishlistAsync started");
-        LoadingRing.IsActive = true;
+        // With saved games on screen, refresh silently and swap the list in when done
+        // (Alex, 30 Nov: the visible re-load on every launch was slow). Spinner only when empty.
+        bool silent = Wishlist.Count > 0;
+        LoadingRing.IsActive = !silent;
         
         try
         {
@@ -254,7 +292,7 @@ public sealed partial class WishlistPage : Page
                 items = Wishlist.Select(w => new SteamWishlistItem { AppId = w.AppId, Name = w.Name, Priority = w.Priority, Added = w.Added }).ToList();
             }
             
-            Wishlist.Clear(); // Clear old items only after successful fetch
+            if (!silent) Wishlist.Clear();
             var processedItems = new ConcurrentBag<SteamWishlistItemViewModel>();
             
             var gpStatus = App.Config.ResolveSubscription("XBOX", await _xboxData.GetGamePassSubscriptionDetailsAsync()).Status;
@@ -362,7 +400,7 @@ public sealed partial class WishlistPage : Page
                     }
 
                     processedItems.Add(vm);
-                    DispatcherQueue.TryEnqueue(() => Wishlist.Add(vm));
+                    if (!silent) DispatcherQueue.TryEnqueue(() => Wishlist.Add(vm));
                 }
                 finally { semaphore.Release(); }
             });
@@ -375,7 +413,7 @@ public sealed partial class WishlistPage : Page
 
             // Games you can already play with your subscriptions first, then the biggest discounts.
             var ordered = await MarkOwnedAsync(processedItems.OrderByDescending(i => i.UserHasAccess).ThenByDescending(i => i.PriceCut).ThenBy(i => i.Name).ToList());
-            DispatcherQueue.TryEnqueue(() => { Wishlist.Clear(); foreach (var i in ordered) Wishlist.Add(i); });
+            DispatcherQueue.TryEnqueue(() => ReplaceWishlist(ordered));
             await SaveToCache(processedItems.ToList());
             _isDataLoaded = true;
             Log("Sync completed successfully");

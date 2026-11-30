@@ -13,8 +13,11 @@ namespace LegionDeck.Core.Services;
 public class SteamWishlistService
 {
 
-    public SteamWishlistService()
+    private readonly ConfigService? App_Config;
+
+    public SteamWishlistService(ConfigService? config = null)
     {
+        App_Config = config;
     }
 
 
@@ -35,6 +38,42 @@ public class SteamWishlistService
         var authTokensPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "AuthTokens");
         var steamCookieFilePath = Path.Combine(authTokensPath, "steam_cookies.json");
         
+        // Steam's public wishlist API first: it needs only the SteamID, not a store session, so it
+        // stays current when the store cookies lapse (device 30 Nov: the wishlist was stale and
+        // still had games bought since). Falls back to the signed-in dynamicstore below.
+        var steamId = SteamIdResolver.Resolve(App_Config ?? new ConfigService(), steamCookieFilePath);
+        if (steamId > 0)
+        {
+            try
+            {
+                var api = $"https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid={steamId}";
+                using var resp = await AppHttp.Client.GetAsync(api);
+                if (resp.IsSuccessStatusCode)
+                {
+                    using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+                    if (doc.RootElement.TryGetProperty("response", out var r) && r.TryGetProperty("items", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var it in arr.EnumerateArray())
+                        {
+                            if (!it.TryGetProperty("appid", out var a) || !a.TryGetInt32(out var appId)) continue;
+                            wishlist.Add(new SteamWishlistItem
+                            {
+                                AppId = appId,
+                                Name = $"AppID {appId}",
+                                Priority = it.TryGetProperty("priority", out var pr) && pr.TryGetInt32(out var pv) ? pv : 0,
+                                Added = it.TryGetProperty("date_added", out var da) && da.TryGetInt32(out var dv) ? dv : 0,
+                            });
+                        }
+                    }
+                    Log($"Public wishlist API returned {wishlist.Count} items.");
+                    if (wishlist.Count > 0) return wishlist;
+                    Log("Public wishlist API returned nothing (wishlist private or empty); trying the store session.");
+                }
+                else Log($"Public wishlist API failed: HTTP {(int)resp.StatusCode}");
+            }
+            catch (Exception ex) { Log($"Public wishlist API failed: {ex.Message}"); }
+        }
+
         var userDataUrl = "https://store.steampowered.com/dynamicstore/userdata/";
         Log($"Attempting to fetch wishlist IDs from: {userDataUrl}");
         
