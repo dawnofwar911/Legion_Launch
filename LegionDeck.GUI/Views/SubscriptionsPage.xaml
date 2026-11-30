@@ -67,7 +67,7 @@
                         <Grid Width="160" Height="280" Margin="6" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
                             <StackPanel Padding="0" Spacing="0">
                                 <Grid Height="200" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="8,8,0,0">
-                                    <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill" />
+                                    <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
                                 </Grid>
                                 <StackPanel Padding="10" Spacing="4">
                                     <TextBlock Text="{x:Bind Name}" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis" FontSize="12" />

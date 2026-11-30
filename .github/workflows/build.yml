@@ -42,6 +42,10 @@ jobs:
           robocopy artifacts/cli artifacts/LegionDeck /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP
           if ($LASTEXITCODE -lt 8) { exit 0 }
 
+      - name: Start-up smoke test
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1 -Exe (Get-ChildItem artifacts/gui -Filter 'LegionDeck.GUI.exe').FullName
+
       - uses: actions/upload-artifact@v4
         with:
           name: LegionDeck-win-x64

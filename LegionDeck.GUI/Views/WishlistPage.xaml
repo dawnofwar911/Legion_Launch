@@ -46,7 +46,7 @@
                 <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
                     <StackPanel Width="200" Margin="6" Spacing="6">
                         <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                            <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
                             <!-- Already playable with your subscriptions -->
                             <Border Background="#E6107C10" VerticalAlignment="Bottom" Padding="8,6" Visibility="{x:Bind AccessVisibility}">
                                 <TextBlock Text="Included with your subscription" Foreground="White" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />

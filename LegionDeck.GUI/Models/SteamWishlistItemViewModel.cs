@@ -55,6 +55,17 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
         : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
         : "No deals found";
 
+    /// <summary>Cover as an ImageSource; binding Image.Source to a string crashes x:Bind on null/"" (see XamlBindingSafetyTests).</summary>
+    public Microsoft.UI.Xaml.Media.ImageSource? CoverImage
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(ImgCapsule)) return null;
+            try { return new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new System.Uri(ImgCapsule)); }
+            catch (System.Exception ex) { LegionDeck.Core.Services.AppLog.Swallowed(ex); return null; }
+        }
+    }
+
     public string AccessStatus => UserHasAccess ? "FREE TO PLAY" : "";
     public Visibility AccessVisibility => UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
 }
