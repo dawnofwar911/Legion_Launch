@@ -29,12 +29,26 @@ public class LibraryGameViewModel : INotifyPropertyChanged
         get => _imgCapsule;
         set
         {
+            value = SafeImageUrl(value);
             if (_imgCapsule != value)
             {
                 _imgCapsule = value;
                 OnPropertyChanged();
             }
         }
+    }
+
+    /// <summary>
+    /// x:Bind converts the string to an ImageSource and throws on "" or anything that isn't a URI
+    /// (device 30 Nov: HomePage crashed after the covers_v4 reset), so keep only usable values.
+    /// </summary>
+    public static string SafeImageUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null!;
+        value = value.Trim();
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeFile || uri.Scheme == "ms-appx" || uri.Scheme == "ms-appdata")
+            ? value : null!;
     }
 
     public string Source => GameData.Source;
@@ -75,7 +89,7 @@ public class LibraryGameViewModel : INotifyPropertyChanged
         
         if (!string.IsNullOrEmpty(game.BackgroundImage))
         {
-            _imgCapsule = game.BackgroundImage;
+            _imgCapsule = SafeImageUrl(game.BackgroundImage);
         }
         else if (game.Source == "Steam")
             _imgCapsule = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{game.Id}/library_600x900_2x.jpg";
