@@ -31,6 +31,13 @@ public class UpdateService
     public static Version CurrentVersion =>
         Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(1, 0, 0);
 
+    /// <summary>True when the build wasn't stamped with a version (1.0.0), so "up to date" can't be judged.</summary>
+    public static bool IsUnversionedBuild => CurrentVersion.Major == 1 && CurrentVersion.Minor == 0 && CurrentVersion.Build <= 0;
+
+    /// <summary>Result of the last check: whether it reached GitHub, and the newest version it saw.</summary>
+    public bool LastCheckSucceeded { get; private set; }
+    public Version? LatestSeen { get; private set; }
+
     /// <summary>The latest release if it's newer than this build, else null.</summary>
     public async Task<Release?> CheckAsync()
     {
@@ -46,6 +53,8 @@ public class UpdateService
             var current = CurrentVersion;
             var cur = new Version(current.Major, current.Minor, Math.Max(current.Build, 0));
             var lat = new Version(latest.Major, latest.Minor, Math.Max(latest.Build, 0));
+            LatestSeen = lat;
+            LastCheckSucceeded = true;
             Log($"Update check: running {cur}, latest {lat}.");
             return zip != null && lat > cur ? new Release(lat, tag, zip) : null;
         }

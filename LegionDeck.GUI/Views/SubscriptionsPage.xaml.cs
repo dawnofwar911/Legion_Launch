@@ -53,13 +53,17 @@ public sealed partial class SubscriptionsPage : Page
         var (eaStatus, eaManual) = App.Config.ResolveSubscription("EA", eaTask.Result);
         var (ubiStatus, ubiManual) = App.Config.ResolveSubscription("UBISOFT", ubiTask.Result);
 
-        XboxStatusText.Text = xboxManual ? $"{xboxStatus} (set in Settings)" : xboxStatus;
-        EaStatusText.Text = eaManual ? $"{eaStatus} (set in Settings)" : eaStatus;
-        UbiStatusText.Text = ubiManual ? $"{ubiStatus} (set in Settings)" : ubiStatus;
-
         // Only confirmed statuses count; "Unknown ..." and "Not signed in" never unlock matches.
         bool hasGP = xboxStatus is "Xbox Game Pass Ultimate" or "PC Game Pass" or "Xbox Game Pass";
         bool hasEA = eaStatus is "EA Play" or "EA Play Pro";
+
+        // The card title already says "Xbox Game Pass"; a plain detection shows as Active, a known tier by name.
+        var xboxShown = xboxStatus == "Xbox Game Pass" ? "Active" : xboxStatus;
+        // PC Game Pass and Ultimate both include EA Play, so don't show None when it comes through Game Pass.
+        var eaShown = (!hasEA && hasGP && eaStatus is "None" or "Error" or "") ? "Included with your Game Pass" : eaStatus;
+        XboxStatusText.Text = xboxManual ? $"{xboxShown} (set in Settings)" : xboxShown;
+        EaStatusText.Text = eaManual ? $"{eaShown} (set in Settings)" : eaShown;
+        UbiStatusText.Text = ubiManual ? $"{ubiStatus} (set in Settings)" : ubiStatus;
         bool hasEaPro = eaStatus == "EA Play Pro";
         bool hasUbi = ubiStatus.StartsWith("Ubisoft+");
 

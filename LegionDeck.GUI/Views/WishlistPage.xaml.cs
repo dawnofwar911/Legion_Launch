@@ -103,6 +103,15 @@ public sealed partial class WishlistPage : Page
             else
             {
                 _isDataLoaded = true;
+                // The cache is shown straight away, but refresh it in the background when it's old
+                // or predates price and subscription data (otherwise prices and Game Pass badges never appear).
+                var age = DateTime.Now - File.GetLastWriteTime(_cachePath);
+                bool noEnrichment = Wishlist.All(w => w.BestPrice == null && !w.IsOnGamePass && !w.IsOnEaPlay && !w.IsOnUbisoftPlus && !w.UserHasAccess);
+                if (age > TimeSpan.FromHours(12) || noEnrichment)
+                {
+                    Log($"Wishlist cache is {(noEnrichment ? "missing prices/subscriptions" : $"{age.TotalHours:F0} h old")}; refreshing in the background.");
+                    _ = SyncWishlistAsync();
+                }
             }
             
             // Focus item container

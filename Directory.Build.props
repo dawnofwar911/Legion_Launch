@@ -1,0 +1,8 @@
+<Project>
+  <!-- Builds that don't pass -p:Version (Visual Studio, plain dotnet build/publish) still get
+       1.0.<git commit count>, the same scheme CI and deploy.ps1 use, so Settings > Updates
+       knows which version is running instead of reporting 1.0.0. -->
+  <PropertyGroup>
+    <LdVersionFromCommandLine Condition="'$(Version)' != ''">true</LdVersionFromCommandLine>
+  </PropertyGroup>
+</Project>

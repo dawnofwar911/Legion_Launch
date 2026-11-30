@@ -1,0 +1,16 @@
+<Project>
+  <Target Name="LdGitVersion" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo;GenerateNuspec"
+          Condition="'$(LdVersionFromCommandLine)' != 'true'">
+    <Exec Command="git rev-list --count HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildThisFileDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="LdCommitCount" />
+      <Output TaskParameter="ExitCode" PropertyName="LdGitExit" />
+    </Exec>
+    <PropertyGroup Condition="'$(LdGitExit)' == '0' and '$(LdCommitCount)' != ''">
+      <Version>1.0.$(LdCommitCount.Trim())</Version>
+      <AssemblyVersion>1.0.$(LdCommitCount.Trim()).0</AssemblyVersion>
+      <FileVersion>1.0.$(LdCommitCount.Trim()).0</FileVersion>
+      <InformationalVersion>1.0.$(LdCommitCount.Trim())</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+</Project>

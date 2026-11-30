@@ -139,16 +139,24 @@ public sealed partial class SettingsPage : Page
 
     private async Task CheckForUpdateAsync()
     {
+        var current = UpdateService.CurrentVersion.ToString(3);
         try
         {
-            UpdateStatusText.Text = $"Version {UpdateService.CurrentVersion.ToString(3)} · checking…";
-            _pendingUpdate = await new UpdateService().CheckAsync();
-            UpdateStatusText.Text = _pendingUpdate == null
-                ? $"Version {UpdateService.CurrentVersion.ToString(3)} · up to date"
-                : $"Version {UpdateService.CurrentVersion.ToString(3)} · {_pendingUpdate.Version} is available";
+            UpdateStatusText.Text = $"LegionDeck {current} · checking for updates…";
+            var svc = new UpdateService();
+            _pendingUpdate = await svc.CheckAsync();
+            var at = DateTime.Now.ToString("HH:mm");
+            if (_pendingUpdate != null)
+                UpdateStatusText.Text = UpdateService.IsUnversionedBuild
+                    ? $"Latest release is {_pendingUpdate.Version}. This copy wasn't built with a version number, so install it to be sure you're current."
+                    : $"⬆ Update available: {_pendingUpdate.Version} (you have {current}).";
+            else if (svc.LastCheckSucceeded)
+                UpdateStatusText.Text = $"✅ You're on the latest version ({current}). Checked at {at}.";
+            else
+                UpdateStatusText.Text = $"LegionDeck {current} · couldn't reach GitHub to check for updates ({at}).";
             InstallUpdateButton.Visibility = _pendingUpdate == null ? Visibility.Collapsed : Visibility.Visible;
         }
-        catch (Exception ex) { UpdateStatusText.Text = $"Update check failed: {ex.Message}"; }
+        catch (Exception ex) { UpdateStatusText.Text = $"LegionDeck {current} · update check failed: {ex.Message}"; }
     }
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
