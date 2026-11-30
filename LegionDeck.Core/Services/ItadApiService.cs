@@ -137,12 +137,12 @@ public class ItadApiService
         }
         catch (HttpRequestException ex)
         {
-            Console.WriteLine($"[Error] ITAD API request failed for '{title}': {ex.Message}");
+            AppLog.Write("itad", $"Search failed for '{title}': {ex.Message}");
             return new List<string>();
         }
         catch (JsonException ex)
         {
-            Console.WriteLine($"[Error] Failed to parse ITAD game lookup for '{title}': {ex.Message}");
+            AppLog.Write("itad", $"Couldn't parse search for '{title}': {ex.Message}");
             return new List<string>();
         }
     }
@@ -156,7 +156,7 @@ public class ItadApiService
         {
             var url = $"{BaseUrl}games/prices/v3?{KeyParam}country=GB&deals=true";
             var resp = await _httpClient.PostAsync(url, new StringContent(System.Text.Json.JsonSerializer.Serialize(new[] { itadId }), System.Text.Encoding.UTF8, "application/json"));
-            if (!resp.IsSuccessStatusCode) return null;
+            if (!resp.IsSuccessStatusCode) { AppLog.Write("itad", $"prices/v3 HTTP {(int)resp.StatusCode} for {itadId}"); return null; }
             using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0) return null;
             var game = doc.RootElement[0];
@@ -175,7 +175,7 @@ public class ItadApiService
                 }
             return best;
         }
-        catch { return null; }
+        catch (Exception ex) { AppLog.Write("itad", $"prices/v3 failed for {itadId}: {ex.Message}"); return null; }
     }
 
     public async Task<Dictionary<string, List<string>>> IsOnSubscriptionAsync(List<string> plains)
