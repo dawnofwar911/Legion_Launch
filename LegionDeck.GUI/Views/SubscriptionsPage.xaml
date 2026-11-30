@@ -19,7 +19,7 @@
         <!-- Service Status Cards -->
         <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,0,0,24">
             <!-- Xbox Card -->
-            <Border Grid.Column="0" Background="#107C10" CornerRadius="8" Padding="16" Height="100">
+            <Border Grid.Column="0" Background="{StaticResource GamePassBrush}" CornerRadius="8" Padding="16" Height="100">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Xbox Game Pass" Foreground="White" FontWeight="Bold" FontSize="18" />
                     <TextBlock x:Name="XboxStatusText" Text="Checking..." Foreground="White" Opacity="0.8" Margin="0,4,0,0" />
@@ -27,7 +27,7 @@
             </Border>
 
             <!-- EA Card -->
-            <Border Grid.Column="1" Background="#FF4747" CornerRadius="8" Padding="16" Height="100">
+            <Border Grid.Column="1" Background="{StaticResource EaPlayBrush}" CornerRadius="8" Padding="16" Height="100">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="EA Play" Foreground="White" FontWeight="Bold" FontSize="18" />
                     <TextBlock x:Name="EaStatusText" Text="Checking..." Foreground="White" Opacity="0.8" Margin="0,4,0,0" />
@@ -35,7 +35,7 @@
             </Border>
 
             <!-- Ubisoft Card -->
-            <Border Grid.Column="2" Background="#0099FF" CornerRadius="8" Padding="16" Height="100">
+            <Border Grid.Column="2" Background="{StaticResource UbisoftPlusBrush}" CornerRadius="8" Padding="16" Height="100">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Ubisoft+" Foreground="White" FontWeight="Bold" FontSize="18" />
                     <TextBlock x:Name="UbiStatusText" Text="Checking..." Foreground="White" Opacity="0.8" Margin="0,4,0,0" />
@@ -54,7 +54,7 @@
             
             <GridView Grid.Row="1"
                       x:Name="MatchesGridView"
-                      SelectionMode="Single"
+                      SelectionMode="None"
                       IsItemClickEnabled="True"
                       XYFocusKeyboardNavigation="Enabled"
                       XYFocusUpNavigationStrategy="NavigationDirectionDistance"
@@ -64,27 +64,27 @@
                       TabFocusNavigation="Cycle">
                 <GridView.ItemTemplate>
                     <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
-                        <Grid Width="160" Height="280" Margin="6" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
-                            <StackPanel Padding="0" Spacing="0">
-                                <Grid Height="200" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="8,8,0,0">
-                                    <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
-                                </Grid>
-                                <StackPanel Padding="10" Spacing="4">
-                                    <TextBlock Text="{x:Bind Name}" FontWeight="Bold" MaxLines="1" TextTrimming="CharacterEllipsis" FontSize="12" />
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <Border Background="DarkGreen" CornerRadius="4" Padding="4,1" Visibility="{x:Bind GamePassVisibility}">
-                                            <TextBlock Text="GP" FontSize="9" Foreground="White" />
-                                        </Border>
-                                        <Border Background="Red" CornerRadius="4" Padding="4,1" Visibility="{x:Bind EaPlayVisibility}">
-                                            <TextBlock Text="EA" FontSize="9" Foreground="White" />
-                                        </Border>
-                                        <Border Background="Blue" CornerRadius="4" Padding="4,1" Visibility="{x:Bind UbisoftPlusVisibility}">
-                                            <TextBlock Text="U+" FontSize="9" Foreground="White" />
-                                        </Border>
-                                    </StackPanel>
-                                </StackPanel>
+                        <!-- Same tile as Library and Wishlist: 200x300 cover, name, subscription chips. -->
+                        <StackPanel Width="200" Margin="6" Spacing="6">
+                            <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                                <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
+                            </Grid>
+                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource GamePassBrush}" Visibility="{x:Bind GamePassVisibility}">
+                                    <TextBlock Text="Game Pass" Style="{StaticResource SubChipText}" />
+                                </Border>
+                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayBrush}" Visibility="{x:Bind EaPlayVisibility}">
+                                    <TextBlock Text="EA Play" Style="{StaticResource SubChipText}" />
+                                </Border>
+                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayProBrush}" Visibility="{x:Bind EaPlayProVisibility}">
+                                    <TextBlock Text="EA Pro" Style="{StaticResource SubChipText}" />
+                                </Border>
+                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource UbisoftPlusBrush}" Visibility="{x:Bind UbisoftPlusVisibility}">
+                                    <TextBlock Text="Ubisoft+" Style="{StaticResource SubChipText}" />
+                                </Border>
                             </StackPanel>
-                        </Grid>
+                        </StackPanel>
                     </DataTemplate>
                 </GridView.ItemTemplate>
             </GridView>

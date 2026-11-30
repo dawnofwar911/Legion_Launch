@@ -22,6 +22,33 @@
 
             <x:Double x:Key="AppFontSize">14</x:Double>
 
+            <!-- One look for store badges and subscription chips on every page (Alex, 30 Nov). -->
+            <SolidColorBrush x:Key="GamePassBrush" Color="#FF107C10" />
+            <SolidColorBrush x:Key="EaPlayBrush" Color="#FFE4002B" />
+            <SolidColorBrush x:Key="EaPlayProBrush" Color="#FF8E0000" />
+            <SolidColorBrush x:Key="UbisoftPlusBrush" Color="#FF0070FF" />
+            <Style x:Key="StoreBadgeBorder" TargetType="Border">
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Margin" Value="8" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="7,3" />
+            </Style>
+            <Style x:Key="StoreBadgeText" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="White" />
+            </Style>
+            <Style x:Key="SubChipBorder" TargetType="Border">
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="6,2" />
+            </Style>
+            <Style x:Key="SubChipText" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="White" />
+            </Style>
+
             <Style x:Key="MyLabel" TargetType="TextBlock">
                 <Setter Property="Foreground"
                         Value="{StaticResource PrimaryBrush}" />

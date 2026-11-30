@@ -110,9 +110,9 @@
                             <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    ImageFailed="Image_ImageFailed" />
-                            <Border Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}"
-                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3">
-                                <TextBlock Text="{x:Bind Source}" FontSize="12" Foreground="White" FontWeight="SemiBold" />
+                            <Border Style="{StaticResource StoreBadgeBorder}"
+                                    Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}">
+                                <TextBlock Text="{x:Bind Source}" Style="{StaticResource StoreBadgeText}" />
                             </Border>
                         </Grid>
                         <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="15"
