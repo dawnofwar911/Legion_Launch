@@ -93,7 +93,8 @@
                   TabFocusNavigation="Cycle"
                   PreviewKeyDown="LibraryGridView_PreviewKeyDown"
                   LostFocus="LibraryGridView_LostFocus"
-                  GettingFocus="LibraryGridView_GettingFocus">
+                  GettingFocus="LibraryGridView_GettingFocus"
+                  GotFocus="Grid_BringFocusedIntoView">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:LibraryGameViewModel">
                     <!-- Handheld-sized tile: big 2:3 cover with the store badge on it, name below. -->

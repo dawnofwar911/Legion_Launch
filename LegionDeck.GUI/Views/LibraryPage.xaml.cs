@@ -451,4 +451,12 @@ public sealed partial class LibraryPage : Page
             File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - [LibraryPage] {message}\n");
         } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
     }
+
+    // The focus border sits outside the tile; scroll far enough that the whole border shows
+    // (device 30 Nov: it was cut off on the bottom row).
+    private void Grid_BringFocusedIntoView(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is GridViewItem gvi)
+            gvi.StartBringIntoView(new BringIntoViewOptions { TopMargin = 24, BottomMargin = 32, AnimationDesired = true });
+    }
 }
