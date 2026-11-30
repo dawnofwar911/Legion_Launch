@@ -47,6 +47,11 @@
                     <StackPanel Width="200" Margin="6" Spacing="6">
                         <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
                             <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
+                            <!-- Owned on another store: same badge as Library and Home. -->
+                            <Border Style="{StaticResource StoreBadgeBorder}" Visibility="{x:Bind OwnedOnVisibility}"
+                                    Background="{x:Bind OwnedOnText, Converter={StaticResource SourceToColorConverter}}">
+                                <TextBlock Text="{x:Bind OwnedOnText}" Style="{StaticResource StoreBadgeText}" />
+                            </Border>
                             <!-- Already playable with your subscriptions -->
                             <Border Background="#E6107C10" VerticalAlignment="Bottom" Padding="8,6" Visibility="{x:Bind AccessVisibility}">
                                 <TextBlock Text="Included with your subscription" Foreground="White" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
@@ -60,17 +65,17 @@
                         <TextBlock Text="{x:Bind ReleaseText}" Visibility="{x:Bind ReleaseVisibility}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="Lowest price ever" Visibility="{x:Bind LowestEverVisibility}" Foreground="#FF2ECC71" FontWeight="SemiBold" FontSize="12" />
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Border Background="#FF107C10" CornerRadius="4" Padding="6,2" Visibility="{x:Bind GamePassVisibility}">
-                                <TextBlock Text="Game Pass" FontSize="11" Foreground="White" />
+                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource GamePassBrush}" Visibility="{x:Bind GamePassVisibility}">
+                                <TextBlock Text="Game Pass" Style="{StaticResource SubChipText}" />
                             </Border>
-                            <Border Background="#FFE4002B" CornerRadius="4" Padding="6,2" Visibility="{x:Bind EaPlayVisibility}">
-                                <TextBlock Text="EA Play" FontSize="11" Foreground="White" />
+                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayBrush}" Visibility="{x:Bind EaPlayVisibility}">
+                                <TextBlock Text="EA Play" Style="{StaticResource SubChipText}" />
                             </Border>
-                            <Border Background="#FF8E0000" CornerRadius="4" Padding="6,2" Visibility="{x:Bind EaPlayProVisibility}">
-                                <TextBlock Text="EA Pro" FontSize="11" Foreground="White" />
+                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayProBrush}" Visibility="{x:Bind EaPlayProVisibility}">
+                                <TextBlock Text="EA Pro" Style="{StaticResource SubChipText}" />
                             </Border>
-                            <Border Background="#FF0070FF" CornerRadius="4" Padding="6,2" Visibility="{x:Bind UbisoftPlusVisibility}">
-                                <TextBlock Text="Ubisoft+" FontSize="11" Foreground="White" />
+                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource UbisoftPlusBrush}" Visibility="{x:Bind UbisoftPlusVisibility}">
+                                <TextBlock Text="Ubisoft+" Style="{StaticResource SubChipText}" />
                             </Border>
                         </StackPanel>
                     </StackPanel>

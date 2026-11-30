@@ -49,6 +49,10 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
     /// <summary>Store where this game is already in the library (Epic giveaways etc.), set at load; not cached.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? OwnedOn { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string OwnedOnText => OwnedOn ?? "";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Visibility OwnedOnVisibility => OwnedOn != null ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>One line under every tile: owned elsewhere, the best deal, or the Steam price.</summary>
     public string DetailText =>
