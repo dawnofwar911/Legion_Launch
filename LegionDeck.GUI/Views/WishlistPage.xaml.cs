@@ -140,6 +140,7 @@ public sealed partial class WishlistPage : Page
                 var cachedItems = JsonSerializer.Deserialize<List<SteamWishlistItemViewModel>>(json);
                 if (cachedItems != null)
                 {
+                    cachedItems = await MarkOwnedAsync(cachedItems);
                     Wishlist.Clear();
                     foreach (var item in cachedItems)
                     {
@@ -157,6 +158,32 @@ public sealed partial class WishlistPage : Page
         {
             Log("No cache file found.");
         }
+    }
+
+    /// <summary>
+    /// Steam keeps games on the wishlist when they're owned on another store (device 30 Nov:
+    /// Kingdom Come: Deliverance). Mark those from the cached libraries and move them to the end.
+    /// </summary>
+    private static async Task<List<SteamWishlistItemViewModel>> MarkOwnedAsync(List<SteamWishlistItemViewModel> items)
+    {
+        try
+        {
+            var cache = new LibraryCacheService();
+            var owned = new Dictionary<string, string>();
+            foreach (var store in new[] { "Steam", "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
+                foreach (var g in await cache.LoadLibraryAsync(store))
+                {
+                    var key = LocalLibraryService.NormalizeName(g.Name);
+                    if (key.Length > 0) owned.TryAdd(key, store);
+                }
+            foreach (var i in items)
+                i.OwnedOn = owned.TryGetValue(LocalLibraryService.NormalizeName(i.Name), out var store) ? store : null;
+            var n = items.Count(i => i.OwnedOn != null);
+            if (n > 0) AppLog.Write("wishlist", $"{n} wishlist games are already in a library: " + string.Join(", ", items.Where(i => i.OwnedOn != null).Select(i => $"{i.Name} ({i.OwnedOn})")));
+            // Owned elsewhere goes first: the point is to spot games you can already install from another store (Alex, 30 Nov).
+            return items.OrderByDescending(i => i.OwnedOn != null).ToList();
+        }
+        catch (Exception ex) { AppLog.Swallowed(ex); return items; }
     }
 
     private async Task SaveToCache(List<SteamWishlistItemViewModel> items)
@@ -347,7 +374,7 @@ public sealed partial class WishlistPage : Page
                 $"{done.Count(v => !string.IsNullOrEmpty(v.SteamPriceText))} with a Steam price, {done.Count(v => v.PlainIds.Count == 0)} not matched on ITAD.");
 
             // Games you can already play with your subscriptions first, then the biggest discounts.
-            var ordered = processedItems.OrderByDescending(i => i.UserHasAccess).ThenByDescending(i => i.PriceCut).ThenBy(i => i.Name).ToList();
+            var ordered = await MarkOwnedAsync(processedItems.OrderByDescending(i => i.UserHasAccess).ThenByDescending(i => i.PriceCut).ThenBy(i => i.Name).ToList());
             DispatcherQueue.TryEnqueue(() => { Wishlist.Clear(); foreach (var i in ordered) Wishlist.Add(i); });
             await SaveToCache(processedItems.ToList());
             _isDataLoaded = true;

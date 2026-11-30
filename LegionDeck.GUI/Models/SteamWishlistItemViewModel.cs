@@ -42,18 +42,28 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
     public Visibility LowestEverVisibility => BestPrice.HasValue && HistoricalLow.HasValue && HistoricalLow > 0 && BestPrice <= HistoricalLow && !UserHasAccess ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Bump when the sync adds data, so older caches are refreshed in the background.</summary>
-    public const int CurrentCacheVersion = 2;
+    public const int CurrentCacheVersion = 3;
     public int CacheVersion { get; set; }
     public string? SteamPriceText { get; set; }
 
-    /// <summary>One line under every tile: the best deal, the release date, or the Steam price.</summary>
+    /// <summary>Store where this game is already in the library (Epic giveaways etc.), set at load; not cached.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? OwnedOn { get; set; }
+
+    /// <summary>One line under every tile: owned elsewhere, the best deal, or the Steam price.</summary>
     public string DetailText =>
-        UserHasAccess ? "Included with your subscription"
+        OwnedOn != null ? $"In your {OwnedOn} library"
+        : UserHasAccess ? "Included with your subscription"
         : BestPrice.HasValue ? PriceText
-        : ReleaseDateComingSoon ? (string.IsNullOrWhiteSpace(ReleaseDate) || ReleaseDate.Contains("To be announced", StringComparison.OrdinalIgnoreCase)
-            ? "Coming soon" : $"Coming {ReleaseDate}")
-        : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
-        : "No deals found";
+                : !string.IsNullOrEmpty(SteamPriceText) ? $"{SteamPriceText} on Steam"
+        : ReleaseDateComingSoon ? "No pre-order deals yet" : "No deals found";
+
+    /// <summary>Release line only for games not out yet: "Coming 2027", "Coming soon" (Alex, 30 Nov: released games don't need a date).</summary>
+    public string ReleaseText =>
+        !ReleaseDateComingSoon ? ""
+        : string.IsNullOrWhiteSpace(ReleaseDate) || ReleaseDate.Contains("To be announced", StringComparison.OrdinalIgnoreCase)
+            ? "Coming soon" : $"Coming {ReleaseDate}";
+    public Visibility ReleaseVisibility => string.IsNullOrEmpty(ReleaseText) ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>Cover as an ImageSource; binding Image.Source to a string crashes x:Bind on null/"" (see XamlBindingSafetyTests).</summary>
     public Microsoft.UI.Xaml.Media.ImageSource? CoverImage
