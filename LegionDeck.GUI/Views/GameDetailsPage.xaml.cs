@@ -414,10 +414,25 @@ public sealed partial class GameDetailsPage : Page
                 ScreenshotsPanel.Children.Add(shot);
             }
             ScreenshotsScroller.Visibility = details.Screenshots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            LinkActionsToScreenshots();
         });
     }
 
     private void StackPanel_Loaded(object sender, RoutedEventArgs e) => FocusFirstAction();
+
+    /// <summary>
+    /// Down from any action button goes to the first screenshot. XY navigation only found the
+    /// screenshots straight below the first button, so from the others Down did nothing
+    /// (device 30 Nov). Up from any screenshot returns to the first visible action.
+    /// </summary>
+    private void LinkActionsToScreenshots()
+    {
+        var actions = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, UninstallButton, HideButton, BackButton };
+        var first = ScreenshotsPanel.Children.OfType<Button>().FirstOrDefault();
+        foreach (var b in actions) b.XYFocusDown = first;
+        var top = actions.FirstOrDefault(b => b.Visibility == Visibility.Visible);
+        foreach (var shot in ScreenshotsPanel.Children.OfType<Button>()) shot.XYFocusUp = top;
+    }
 
     /// <summary>
     /// Put controller focus on the first visible action. Wishlist games have no Play/Install,
