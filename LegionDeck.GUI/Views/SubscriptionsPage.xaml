@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:LegionDeck.GUI.Models"
+    xmlns:controls="using:LegionDeck.GUI.Controls"
     mc:Ignorable="d"
     NavigationCacheMode="Enabled">
 
@@ -56,35 +57,15 @@
                       x:Name="MatchesGridView"
                       SelectionMode="None"
                       IsItemClickEnabled="True"
+                      ItemClick="MatchesGridView_ItemClick"
                       XYFocusKeyboardNavigation="Enabled"
                       XYFocusUpNavigationStrategy="NavigationDirectionDistance"
                       IsTabStop="True"
                       UseSystemFocusVisuals="True"
-                      IsFocusEngagementEnabled="True"
                       TabFocusNavigation="Cycle">
                 <GridView.ItemTemplate>
                     <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
-                        <!-- Same tile as Library and Wishlist: 200x300 cover, name, subscription chips. -->
-                        <StackPanel Width="200" Margin="6" Spacing="6">
-                            <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                                <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
-                            </Grid>
-                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource GamePassBrush}" Visibility="{x:Bind GamePassVisibility}">
-                                    <TextBlock Text="Game Pass" Style="{StaticResource SubChipText}" />
-                                </Border>
-                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayBrush}" Visibility="{x:Bind EaPlayVisibility}">
-                                    <TextBlock Text="EA Play" Style="{StaticResource SubChipText}" />
-                                </Border>
-                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayProBrush}" Visibility="{x:Bind EaPlayProVisibility}">
-                                    <TextBlock Text="EA Pro" Style="{StaticResource SubChipText}" />
-                                </Border>
-                                <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource UbisoftPlusBrush}" Visibility="{x:Bind UbisoftPlusVisibility}">
-                                    <TextBlock Text="Ubisoft+" Style="{StaticResource SubChipText}" />
-                                </Border>
-                            </StackPanel>
-                        </StackPanel>
+                        <controls:WishlistTile Item="{x:Bind}" Margin="6" />
                     </DataTemplate>
                 </GridView.ItemTemplate>
             </GridView>

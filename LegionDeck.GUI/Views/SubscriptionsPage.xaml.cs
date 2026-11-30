@@ -28,18 +28,42 @@ public sealed partial class SubscriptionsPage : Page
         _wishlistCachePath = Path.Combine(appData, "LegionDeck", "Cache", "wishlist_cache.json");
         
         MatchesGridView.ItemsSource = Matches;
-        this.Loaded += SubscriptionsPage_Loaded;
+        _focus = new Controls.GridFocusMemory(MatchesGridView);
     }
 
-    private async void SubscriptionsPage_Loaded(object sender, RoutedEventArgs e)
+    private readonly Controls.GridFocusMemory _focus;
+    private DateTime _lastStatusCheck = DateTime.MinValue;
+    private DateTime _lastCacheWrite = DateTime.MinValue;
+    private bool _refreshing;
+
+    /// <summary>
+    /// Only re-check when something could have changed: the subscription checks are cached for
+    /// 15 minutes and the matches only reload when the wishlist cache file changes
+    /// (Alex, 30 Nov: the page refreshed on every visit).
+    /// </summary>
+    private bool NeedsRefresh =>
+        DateTime.Now - _lastStatusCheck > TimeSpan.FromMinutes(15) ||
+        (File.Exists(_wishlistCachePath) && File.GetLastWriteTime(_wishlistCachePath) != _lastCacheWrite);
+
+    private void MatchesGridView_ItemClick(object sender, ItemClickEventArgs e)
     {
-        await RefreshDashboard();
+        if (e.ClickedItem is SteamWishlistItemViewModel vm) Frame.Navigate(typeof(GameDetailsPage), vm);
     }
 
     private async Task RefreshDashboard()
     {
-        LoadingRing.IsActive = true;
+        if (_refreshing) return;
+        _refreshing = true;
+        try { await RefreshDashboardCore(); }
+        finally { _refreshing = false; }
+    }
+
+    private async Task RefreshDashboardCore()
+    {
+        // Silent when there's already something on screen.
+        LoadingRing.IsActive = Matches.Count == 0;
         NoMatchesText.Visibility = Visibility.Collapsed;
+        _lastStatusCheck = DateTime.Now;
 
         // 1. Refresh Status
         var xboxTask = _xboxData.GetGamePassSubscriptionDetailsAsync();
@@ -68,11 +92,11 @@ public sealed partial class SubscriptionsPage : Page
         bool hasUbi = ubiStatus.StartsWith("Ubisoft+");
 
         // 2. Load Cached Wishlist and Filter
-        Matches.Clear();
         if (File.Exists(_wishlistCachePath))
         {
             try
             {
+                _lastCacheWrite = File.GetLastWriteTime(_wishlistCachePath);
                 var json = await File.ReadAllTextAsync(_wishlistCachePath);
                 var cachedItems = JsonSerializer.Deserialize<List<SteamWishlistItemViewModel>>(json);
                 
@@ -85,7 +109,12 @@ public sealed partial class SubscriptionsPage : Page
                         (item.IsOnUbisoftPlus && hasUbi)
                     ).ToList();
 
-                    foreach (var m in matches) Matches.Add(m);
+                    // Keep the list (and the focused tile) when nothing changed.
+                    if (!matches.Select(m => m.AppId).SequenceEqual(Matches.Select(m => m.AppId)))
+                    {
+                        Matches.Clear();
+                        foreach (var m in matches) Matches.Add(m);
+                    }
                 }
             }
             catch (System.Exception __ex1) { LegionDeck.Core.Services.AppLog.Swallowed(__ex1); }
@@ -95,17 +124,11 @@ public sealed partial class SubscriptionsPage : Page
         NoMatchesText.Visibility = Matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
     
-    // Focus Handling for Controller
     protected override async void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         if (e.NavigationMode == Microsoft.UI.Xaml.Navigation.NavigationMode.Back)
-        {
-            await Task.Delay(100);
-            // Focus first card if back
-            // Or grid if items exist? Let's focus grid if possible.
-            if (Matches.Count > 0)
-                MatchesGridView.Focus(FocusState.Programmatic);
-        }
+            await _focus.RestoreAsync();
+        if (NeedsRefresh) await RefreshDashboard();
     }
 }

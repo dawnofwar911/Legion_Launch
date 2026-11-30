@@ -28,7 +28,7 @@ public sealed partial class LibraryPage : Page
     private bool _isSyncing = false;
     private readonly System.Threading.SemaphoreSlim _refreshSemaphore = new(1, 1);
     private System.Threading.CancellationTokenSource? _enrichmentCts;
-    private int _lastSelectedIndex = -1;
+    private readonly Controls.GridFocusMemory _focus;
 
     public LibraryPage()
     {
@@ -39,6 +39,7 @@ public sealed partial class LibraryPage : Page
         _metadataService = new MetadataService();
         _enrichmentService = new GameEnrichmentService(_configService, _metadataService);
         LibraryGridView.ItemsSource = InstalledGames;
+        _focus = new Controls.GridFocusMemory(LibraryGridView);
         this.Loaded += LibraryPage_Loaded;
     }
 
@@ -54,26 +55,12 @@ public sealed partial class LibraryPage : Page
             _metadataService.SetHidden(hiddenId, true);
             var hidden = _allGames.FirstOrDefault(g => g.GameData.Id == hiddenId);
             if (hidden != null) { _allGames.Remove(hidden); InstalledGames.Remove(hidden); }
-            if (_lastSelectedIndex >= InstalledGames.Count) _lastSelectedIndex = InstalledGames.Count - 1;
+            if (_focus.LastIndex >= InstalledGames.Count) _focus.LastIndex = InstalledGames.Count - 1;
         }
 
         if (_isReturning)
         {
-            // Restore focus to grid when coming back
-            await Task.Delay(100);
-            
-            if (_lastSelectedIndex >= 0 && _lastSelectedIndex < LibraryGridView.Items.Count)
-            {
-                var item = LibraryGridView.Items[_lastSelectedIndex];
-                LibraryGridView.ScrollIntoView(item);
-                
-                var container = LibraryGridView.ContainerFromIndex(_lastSelectedIndex) as Control;
-                container?.Focus(FocusState.Keyboard);
-            }
-            else
-            {
-                FocusGameGrid();
-            }
+            await _focus.RestoreAsync();
         }
     }
 
@@ -341,24 +328,12 @@ public sealed partial class LibraryPage : Page
     { 
         if (e.ClickedItem is LibraryGameViewModel vm) 
         {
-            _lastSelectedIndex = LibraryGridView.Items.IndexOf(vm);
             this.Frame.Navigate(typeof(GameDetailsPage), vm); 
         }
     }
     
     private void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args) { ApplyAdvancedFilters(); }
     
-    private void LibraryGridView_GettingFocus(UIElement sender, GettingFocusEventArgs args)
-    {
-        if (args.NewFocusedElement == LibraryGridView && LibraryGridView.Items.Count > 0)
-        {
-            int index = _lastSelectedIndex >= 0 ? _lastSelectedIndex : 0;
-            var container = LibraryGridView.ContainerFromIndex(index) as Control;
-            if (container != null) { args.TrySetNewFocusedElement(container); args.Handled = true; }
-        }
-    }
-
-    private void LibraryGridView_LostFocus(object sender, RoutedEventArgs e) { }
 
     private async void LibraryGridView_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -379,10 +354,10 @@ public sealed partial class LibraryPage : Page
 
     }
 
-    private async void Image_ImageFailed(object sender, ExceptionRoutedEventArgs e)
+    private async void Tile_CoverFailed(object? sender, ExceptionRoutedEventArgs e)
     {
         if (e.ErrorMessage == "E_NETWORK_ERROR") return; 
-        if (sender is Image img && img.DataContext is LibraryGameViewModel vm)
+        if (sender is Controls.GameTile { Item: LibraryGameViewModel vm })
         {
             if (vm.Source == "Steam")
             {
@@ -430,18 +405,9 @@ public sealed partial class LibraryPage : Page
 
     public void FocusGameGrid()
     {
-        this.DispatcherQueue.TryEnqueue(() => 
+        this.DispatcherQueue.TryEnqueue(() =>
         {
-            if (LibraryGridView.Items.Count > 0)
-            {
-                int index = _lastSelectedIndex >= 0 ? _lastSelectedIndex : 0;
-                var container = LibraryGridView.ContainerFromIndex(index) as Control;
-                container?.Focus(FocusState.Keyboard);
-            }
-            else
-            {
-                this.Focus(FocusState.Keyboard);
-            }
+            if (!_focus.Focus()) this.Focus(FocusState.Keyboard);
         });
     }
 
@@ -452,11 +418,4 @@ public sealed partial class LibraryPage : Page
         } catch (System.Exception __ex3) { LegionDeck.Core.Services.AppLog.Swallowed(__ex3); }
     }
 
-    // The focus border sits outside the tile; scroll far enough that the whole border shows
-    // (device 30 Nov: it was cut off on the bottom row).
-    private void Grid_BringFocusedIntoView(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is GridViewItem gvi)
-            gvi.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, TargetRect = new Windows.Foundation.Rect(-12, -24, gvi.ActualWidth + 24, gvi.ActualHeight + 56) });
-    }
 }

@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:LegionDeck.GUI.Models"
+    xmlns:controls="using:LegionDeck.GUI.Controls"
     mc:Ignorable="d"
     NavigationCacheMode="Required">
 
@@ -12,18 +13,9 @@
         <models:SourceToColorConverter x:Key="SourceToColorConverter" />
 
         <!-- Console-style tile: big art, name underneath; sized for arm's length on 8.8". -->
+        <!-- Same tile as Library (Controls/GameTile). -->
         <DataTemplate x:Key="GameTileTemplate" x:DataType="models:LibraryGameViewModel">
-            <StackPanel Width="200" Spacing="6" Margin="6">
-                <Grid Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                    <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
-                    <Border Style="{StaticResource StoreBadgeBorder}"
-                            Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}">
-                        <TextBlock Text="{x:Bind Source}" Style="{StaticResource StoreBadgeText}" />
-                    </Border>
-                </Grid>
-                <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontSize="16" FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" MaxLines="1" />
-            </StackPanel>
+            <controls:GameTile Item="{x:Bind}" Margin="6" />
         </DataTemplate>
 
         <ItemsPanelTemplate x:Key="HorizontalPanel">

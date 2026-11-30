@@ -25,7 +25,7 @@ public class XamlBindingSafetyTests
     }
 
     private static readonly Regex ImageBinding = new(
-        @"<(?<el>Image|ImageBrush|PersonPicture)\b[^>]*?\b(?<attr>Source|ImageSource|ProfilePicture)=""\{x:Bind\s+(?<path>[A-Za-z0-9_]+)[\s,}]",
+        @"<(?<el>Image|ImageBrush|PersonPicture)\b[^>]*?\b(?<attr>Source|ImageSource|ProfilePicture)=""\{x:Bind\s+(?<path>[A-Za-z0-9_.]+)[\s,}]",
         RegexOptions.Singleline);
     private static readonly Regex DataType = new(@"x:DataType=""\w+:(?<type>\w+)""");
     private static readonly Regex XClass = new(@"x:Class=""[\w.]+\.(?<type>\w+)""");
@@ -72,7 +72,12 @@ public class XamlBindingSafetyTests
     [MemberData(nameof(ImageBindings))]
     public void ImageSourceIsNotBoundToAString(string where, string owner, string property)
     {
-        var type = PropertyType(owner, property);
+        // Dotted paths (Item.CoverImage in the shared tile controls): walk each segment's type.
+        var parts = property.Split('.');
+        for (int i = 0; i < parts.Length - 1 && owner != null; i++)
+            owner = PropertyType(owner, parts[i])?.TrimEnd('?').Split('.').Last()!;
+        property = parts[^1];
+        var type = owner == null ? null : PropertyType(owner, property);
         Assert.False(type == null, $"{where}: couldn't find {owner}.{property}");
         Assert.False(type is "string" or "string?" or "String" or "System.String",
             $"{where}: Image source bound to string {owner}.{property}. Bind an ImageSource property instead (null/\"\" strings crash x:Bind).");

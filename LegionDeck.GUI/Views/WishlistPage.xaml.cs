@@ -33,7 +33,7 @@ public sealed partial class WishlistPage : Page
     private readonly GameEnrichmentService _enrichmentService;
     
     private readonly string _cachePath;
-    private int _lastSelectedIndex = -1;
+    private readonly Controls.GridFocusMemory _focus;
     private bool _isDataLoaded = false;
 
     public WishlistPage()
@@ -45,6 +45,7 @@ public sealed partial class WishlistPage : Page
         _enrichmentService = new GameEnrichmentService(_configService, _metadataService);
         
         WishlistGridView.ItemsSource = Wishlist;
+        _focus = new Controls.GridFocusMemory(WishlistGridView);
 
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         _cachePath = Path.Combine(appData, "LegionDeck", "Cache", "wishlist_cache.json");
@@ -68,21 +69,7 @@ public sealed partial class WishlistPage : Page
         
         if (e.NavigationMode == Microsoft.UI.Xaml.Navigation.NavigationMode.Back)
         {
-            // Restore focus to grid when coming back
-            await Task.Delay(100);
-            
-            if (_lastSelectedIndex >= 0 && _lastSelectedIndex < WishlistGridView.Items.Count)
-            {
-                var item = WishlistGridView.Items[_lastSelectedIndex];
-                WishlistGridView.ScrollIntoView(item);
-                
-                var container = WishlistGridView.ContainerFromIndex(_lastSelectedIndex) as Control;
-                container?.Focus(FocusState.Keyboard);
-            }
-            else
-            {
-                WishlistGridView.Focus(FocusState.Keyboard);
-            }
+            await _focus.RestoreAsync();
         }
     }
 
@@ -490,31 +477,9 @@ public sealed partial class WishlistPage : Page
     {
         if (e.ClickedItem is SteamWishlistItemViewModel vm)
         {
-            _lastSelectedIndex = WishlistGridView.Items.IndexOf(vm);
-            Log($"Wishlist item clicked: {vm.Name} (Index: {_lastSelectedIndex}). Navigating to details.");
+            Log($"Wishlist item clicked: {vm.Name} . Navigating to details.");
             this.Frame.Navigate(typeof(GameDetailsPage), vm);
         }
-    }
-
-    private void WishlistGridView_GettingFocus(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
-    {
-        if (args.NewFocusedElement == WishlistGridView && WishlistGridView.Items.Count > 0)
-        {
-            // If we have a saved index, use it
-            int index = _lastSelectedIndex >= 0 ? _lastSelectedIndex : 0;
-            var container = WishlistGridView.ContainerFromIndex(index) as Control;
-            if (container != null)
-            {
-                args.TrySetNewFocusedElement(container);
-                args.Handled = true;
-            }
-        }
-    }
-
-    private void WishlistGridView_LostFocus(object sender, RoutedEventArgs e)
-    {
-        // No explicit selected index to clear if SelectionMode="None", 
-        // but we ensure focus restoration logic is ready for return.
     }
 
     private void WishlistGridView_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
@@ -525,13 +490,5 @@ public sealed partial class WishlistPage : Page
              _ = SyncWishlistAsync();
              e.Handled = true;
         }
-    }
-
-    // The focus border sits outside the tile; scroll far enough that the whole border shows
-    // (device 30 Nov: it was cut off on the bottom row).
-    private void Grid_BringFocusedIntoView(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is GridViewItem gvi)
-            gvi.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, TargetRect = new Windows.Foundation.Rect(-12, -24, gvi.ActualWidth + 24, gvi.ActualHeight + 56) });
     }
 }
