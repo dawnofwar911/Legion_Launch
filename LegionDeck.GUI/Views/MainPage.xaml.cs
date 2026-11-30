@@ -384,7 +384,8 @@ public sealed partial class MainPage : Page
     {
         if (HasOpenPopup()) return false;
         var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(this.XamlRoot);
-        if (focused is not (null or Frame or Page or ScrollViewer)) return false;
+        // Fully qualified: inside a Page, "Frame" binds to the Page.Frame property, not the type.
+        if (focused != null && focused is not (Microsoft.UI.Xaml.Controls.Frame or Microsoft.UI.Xaml.Controls.Page or Microsoft.UI.Xaml.Controls.ScrollViewer)) return false;
         if (ContentFrame.Content is not DependencyObject root) return false;
         if (Microsoft.UI.Xaml.Input.FocusManager.FindFirstFocusableElement(root) is Control first && first is not ScrollViewer)
             return first.Focus(FocusState.Keyboard);
