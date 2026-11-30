@@ -29,7 +29,9 @@ namespace LegionDeck.GUI
             LegionDeck.Core.Services.AppLog.Write("task", $"Unobserved task exception: {a.Exception}");
             a.SetObserved();
         };
-        System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck", "startup.log"), $"--- APP START {DateTime.Now} ---\n");
+        var logDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LegionDeck");
+        System.IO.Directory.CreateDirectory(logDir); // first run on a clean machine
+        System.IO.File.AppendAllText(System.IO.Path.Combine(logDir, "startup.log"), $"--- APP START {DateTime.Now} ---\n");
     }
 
         private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
