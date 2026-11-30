@@ -49,6 +49,9 @@ public class SteamWishlistItemViewModel : SteamWishlistItem
     /// <summary>Store where this game is already in the library (Epic giveaways etc.), set at load; not cached.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? OwnedOn { get; set; }
+    /// <summary>The game's id in that store's library (the Xbox product id for Game Pass / Xbox), set at load; not cached.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? OwnedOnId { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public string OwnedOnText => OwnedOn ?? "";
     [System.Text.Json.Serialization.JsonIgnore]
