@@ -407,6 +407,9 @@ public sealed partial class GameDetailsPage : Page
                     }
                 };
                 AutomationProperties.SetName(shot, "Screenshot");
+                var index = ScreenshotsPanel.Children.Count;
+                var all = details.Screenshots;
+                shot.Click += async (_, _) => await ShowScreenshotViewerAsync(all, index);
                 shot.GotFocus += (s, _) => ((FrameworkElement)s).StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5 });
                 ScreenshotsPanel.Children.Add(shot);
             }
@@ -428,5 +431,48 @@ public sealed partial class GameDetailsPage : Page
         if (target == null) return;
         if (!target.Focus(FocusState.Programmatic))
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => target.Focus(FocusState.Programmatic));
+    }
+
+    private bool _viewerOpen;
+
+    /// <summary>A on a screenshot: show it large. Previous/Next step through, B closes.</summary>
+    private async Task ShowScreenshotViewerAsync(System.Collections.Generic.IList<string> urls, int index)
+    {
+        if (_viewerOpen || urls.Count == 0 || XamlRoot == null) return;
+        _viewerOpen = true;
+        try
+        {
+            var size = XamlRoot.Size;
+            var image = new Image
+            {
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+                MaxWidth = size.Width * 0.85,
+                MaxHeight = size.Height * 0.7
+            };
+            var counter = new TextBlock { Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center };
+            void Show()
+            {
+                image.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(urls[index]));
+                counter.Text = $"{index + 1} of {urls.Count}";
+            }
+            Show();
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Content = new StackPanel { Spacing = 8, Children = { image, counter } },
+                PrimaryButtonText = urls.Count > 1 ? "Previous" : null,
+                SecondaryButtonText = urls.Count > 1 ? "Next" : null,
+                CloseButtonText = "Close",
+                DefaultButton = urls.Count > 1 ? ContentDialogButton.Secondary : ContentDialogButton.Close
+            };
+            dialog.Resources["ContentDialogMaxWidth"] = size.Width * 0.9;
+            dialog.Resources["ContentDialogMaxHeight"] = size.Height * 0.95;
+            dialog.PrimaryButtonClick += (_, e) => { e.Cancel = true; index = (index - 1 + urls.Count) % urls.Count; Show(); };
+            dialog.SecondaryButtonClick += (_, e) => { e.Cancel = true; index = (index + 1) % urls.Count; Show(); };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex) { LegionDeck.Core.Services.AppLog.Swallowed(ex); }
+        finally { _viewerOpen = false; }
     }
 }
