@@ -7,6 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="using:LegionDeck.GUI.Views"
     xmlns:models="using:LegionDeck.GUI.Models"
+    xmlns:controls="using:LegionDeck.GUI.Controls"
     mc:Ignorable="d"
     NavigationCacheMode="Required">
 
@@ -39,46 +40,10 @@
                   IsTabStop="True"
                   UseSystemFocusVisuals="True"
                   TabFocusNavigation="Cycle"
-                  KeyDown="WishlistGridView_KeyDown"
-                  GettingFocus="WishlistGridView_GettingFocus"
-                  GotFocus="Grid_BringFocusedIntoView">
+                  KeyDown="WishlistGridView_KeyDown">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:SteamWishlistItemViewModel">
-                    <StackPanel Width="200" Margin="6" Spacing="6">
-                        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                            <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
-                            <!-- Owned on another store: same badge as Library and Home. -->
-                            <Border Style="{StaticResource StoreBadgeBorder}" Visibility="{x:Bind OwnedOnVisibility}"
-                                    Background="{x:Bind OwnedOnText, Converter={StaticResource SourceToColorConverter}}">
-                                <TextBlock Text="{x:Bind OwnedOnText}" Style="{StaticResource StoreBadgeText}" />
-                            </Border>
-                            <!-- Already playable with your subscriptions -->
-                            <Border Background="#E6107C10" VerticalAlignment="Bottom" Padding="8,6" Visibility="{x:Bind AccessVisibility}">
-                                <TextBlock Text="Included with your subscription" Foreground="White" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
-                            </Border>
-                            <Border Background="#FFE4002B" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3" Visibility="{x:Bind CutVisibility}">
-                                <TextBlock Text="{x:Bind CutText}" Foreground="White" FontWeight="Bold" FontSize="13" />
-                            </Border>
-                        </Grid>
-                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
-                        <TextBlock Text="{x:Bind DetailText}" FontSize="13" Opacity="0.85" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind ReleaseText}" Visibility="{x:Bind ReleaseVisibility}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="Lowest price ever" Visibility="{x:Bind LowestEverVisibility}" Foreground="#FF2ECC71" FontWeight="SemiBold" FontSize="12" />
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource GamePassBrush}" Visibility="{x:Bind GamePassVisibility}">
-                                <TextBlock Text="Game Pass" Style="{StaticResource SubChipText}" />
-                            </Border>
-                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayBrush}" Visibility="{x:Bind EaPlayVisibility}">
-                                <TextBlock Text="EA Play" Style="{StaticResource SubChipText}" />
-                            </Border>
-                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource EaPlayProBrush}" Visibility="{x:Bind EaPlayProVisibility}">
-                                <TextBlock Text="EA Pro" Style="{StaticResource SubChipText}" />
-                            </Border>
-                            <Border Style="{StaticResource SubChipBorder}" Background="{StaticResource UbisoftPlusBrush}" Visibility="{x:Bind UbisoftPlusVisibility}">
-                                <TextBlock Text="Ubisoft+" Style="{StaticResource SubChipText}" />
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
+                    <controls:WishlistTile Item="{x:Bind}" Margin="6" />
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>

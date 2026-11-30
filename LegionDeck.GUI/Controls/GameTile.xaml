@@ -1,0 +1,27 @@
+<UserControl
+    x:Class="LegionDeck.GUI.Controls.GameTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:LegionDeck.GUI.Models"
+    xmlns:controls="using:LegionDeck.GUI.Controls">
+    <UserControl.Resources>
+        <models:StatusTextConverter x:Key="StatusTextConverter" />
+        <models:StatusColorConverter x:Key="StatusColorConverter" />
+    </UserControl.Resources>
+    <!-- The library tile used on Home and Library: 2:3 cover, store badge, name (and install state on Library). -->
+    <StackPanel Width="200" Spacing="6">
+        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+            <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" Opacity="0.5" FontSize="16" />
+            <Image Source="{x:Bind Item.CoverImage, Mode=OneWay}" Stretch="UniformToFill"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" ImageFailed="Cover_ImageFailed" />
+            <controls:StoreBadge Store="{x:Bind Item.Source, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+        </Grid>
+        <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="15"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Height="42" />
+        <TextBlock x:Name="StatusLine" Visibility="Collapsed"
+                   Text="{x:Bind Item.StatusText, Mode=OneWay, Converter={StaticResource StatusTextConverter}}"
+                   Foreground="{x:Bind Item.StatusText, Mode=OneWay, Converter={StaticResource StatusColorConverter}}"
+                   FontWeight="SemiBold" FontSize="12" />
+    </StackPanel>
+</UserControl>

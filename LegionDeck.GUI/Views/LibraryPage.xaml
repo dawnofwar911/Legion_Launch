@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:LegionDeck.GUI.Models"
+    xmlns:controls="using:LegionDeck.GUI.Controls"
     mc:Ignorable="d"
     NavigationCacheMode="Required">
 
@@ -91,36 +92,16 @@
                   IsTabStop="True"
                   UseSystemFocusVisuals="True"
                   TabFocusNavigation="Cycle"
-                  PreviewKeyDown="LibraryGridView_PreviewKeyDown"
-                  LostFocus="LibraryGridView_LostFocus"
-                  GettingFocus="LibraryGridView_GettingFocus"
-                  GotFocus="Grid_BringFocusedIntoView">
+                  PreviewKeyDown="LibraryGridView_PreviewKeyDown">
             <GridView.ItemTemplate>
                 <DataTemplate x:DataType="models:LibraryGameViewModel">
-                    <!-- Handheld-sized tile: big 2:3 cover with the store badge on it, name below. -->
-                    <StackPanel Width="200" Margin="6" Spacing="6">
-                        <StackPanel.ContextFlyout>
+                    <controls:GameTile Item="{x:Bind}" ShowStatus="True" Margin="6" CoverFailed="Tile_CoverFailed">
+                        <controls:GameTile.ContextFlyout>
                             <MenuFlyout>
                                 <MenuFlyoutItem Text="Hide Game" Click="HideGame_Click" Icon="HideBcc" />
                             </MenuFlyout>
-                        </StackPanel.ContextFlyout>
-                        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
-                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" Opacity="0.5" FontSize="16" />
-                            <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   ImageFailed="Image_ImageFailed" />
-                            <Border Style="{StaticResource StoreBadgeBorder}"
-                                    Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}">
-                                <TextBlock Text="{x:Bind Source}" Style="{StaticResource StoreBadgeText}" />
-                            </Border>
-                        </Grid>
-                        <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="15"
-                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Height="42" />
-                        <TextBlock Text="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusTextConverter}}"
-                                   Foreground="{x:Bind StatusText, Mode=OneWay, Converter={StaticResource StatusColorConverter}}"
-                                   FontWeight="SemiBold" FontSize="12" />
-                    </StackPanel>
+                        </controls:GameTile.ContextFlyout>
+                    </controls:GameTile>
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>

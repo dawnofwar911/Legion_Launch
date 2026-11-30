@@ -1,0 +1,14 @@
+<UserControl
+    x:Class="LegionDeck.GUI.Controls.StoreBadge"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:LegionDeck.GUI.Models">
+    <UserControl.Resources>
+        <models:SourceToColorConverter x:Key="SourceToColorConverter" />
+    </UserControl.Resources>
+    <!-- The store badge drawn on a cover: one look on Home, Library, Wishlist and Subscriptions. -->
+    <Border Style="{StaticResource StoreBadgeBorder}"
+            Background="{x:Bind Store, Mode=OneWay, Converter={StaticResource SourceToColorConverter}}">
+        <TextBlock Text="{x:Bind Store, Mode=OneWay}" Style="{StaticResource StoreBadgeText}" />
+    </Border>
+</UserControl>

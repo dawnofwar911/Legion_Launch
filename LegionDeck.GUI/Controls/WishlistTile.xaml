@@ -1,0 +1,27 @@
+<UserControl
+    x:Class="LegionDeck.GUI.Controls.WishlistTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:LegionDeck.GUI.Controls">
+    <!-- The wishlist tile used on Wishlist and Subscriptions. -->
+    <StackPanel Width="200" Spacing="6">
+        <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+            <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" Opacity="0.5" FontSize="16" />
+            <Image Source="{x:Bind Item.CoverImage, Mode=OneWay}" Stretch="UniformToFill" />
+            <!-- Owned on another store: same badge as Library and Home. -->
+            <controls:StoreBadge Store="{x:Bind Item.OwnedOnText, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <Border Background="#E6107C10" VerticalAlignment="Bottom" Padding="8,6" Visibility="{x:Bind Item.AccessVisibility, Mode=OneWay, FallbackValue=Collapsed}">
+                <TextBlock Text="Included with your subscription" Foreground="White" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+            <Border Background="#FFE4002B" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" CornerRadius="4" Padding="7,3" Visibility="{x:Bind Item.CutVisibility, Mode=OneWay, FallbackValue=Collapsed}">
+                <TextBlock Text="{x:Bind Item.CutText, Mode=OneWay}" Foreground="White" FontWeight="Bold" FontSize="13" />
+            </Border>
+        </Grid>
+        <TextBlock Text="{x:Bind Item.Name, Mode=OneWay}" FontWeight="SemiBold" FontSize="15" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Height="42" />
+        <TextBlock Text="{x:Bind Item.DetailText, Mode=OneWay}" FontSize="13" Opacity="0.85" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{x:Bind Item.ReleaseText, Mode=OneWay}" Visibility="{x:Bind Item.ReleaseVisibility, Mode=OneWay, FallbackValue=Collapsed}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="Lowest price ever" Visibility="{x:Bind Item.LowestEverVisibility, Mode=OneWay, FallbackValue=Collapsed}" Foreground="#FF2ECC71" FontWeight="SemiBold" FontSize="12" />
+        <controls:SubscriptionChips Item="{x:Bind Item, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>
