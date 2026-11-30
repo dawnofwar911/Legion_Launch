@@ -400,19 +400,19 @@ public sealed partial class GameDetailsPage : Page
         });
     }
 
-    private void StackPanel_Loaded(object sender, RoutedEventArgs e)
+    private void StackPanel_Loaded(object sender, RoutedEventArgs e) => FocusFirstAction();
+
+    /// <summary>
+    /// Put controller focus on the first visible action. Wishlist games have no Play/Install,
+    /// and with nothing focused the whole page took focus and the D-pad couldn't reach a
+    /// button (device 30 Nov).
+    /// </summary>
+    private void FocusFirstAction()
     {
-        if (PlayButton.Visibility == Visibility.Visible)
-        {
-            PlayButton.Focus(FocusState.Programmatic);
-        }
-        else if (InstallButton.Visibility == Visibility.Visible)
-        {
-            InstallButton.Focus(FocusState.Programmatic);
-        }
-        else
-        {
-            // Focus whatever button is available, maybe the last one (Back)
-        }
+        Button? target = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, BackButton }
+            .FirstOrDefault(b => b.Visibility == Visibility.Visible);
+        if (target == null) return;
+        if (!target.Focus(FocusState.Programmatic))
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => target.Focus(FocusState.Programmatic));
     }
 }
