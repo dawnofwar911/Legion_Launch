@@ -414,10 +414,25 @@ public sealed partial class GameDetailsPage : Page
                 ScreenshotsPanel.Children.Add(shot);
             }
             ScreenshotsScroller.Visibility = details.Screenshots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            LinkActionsToScreenshots();
         });
     }
 
     private void StackPanel_Loaded(object sender, RoutedEventArgs e) => FocusFirstAction();
+
+    /// <summary>
+    /// Down from any action button goes to the first screenshot. XY navigation only found the
+    /// screenshots straight below the first button, so from the others Down did nothing
+    /// (device 30 Nov). Up from any screenshot returns to the first visible action.
+    /// </summary>
+    private void LinkActionsToScreenshots()
+    {
+        var actions = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, UninstallButton, HideButton, BackButton };
+        var first = ScreenshotsPanel.Children.OfType<Button>().FirstOrDefault();
+        foreach (var b in actions) b.XYFocusDown = first;
+        var top = actions.FirstOrDefault(b => b.Visibility == Visibility.Visible);
+        foreach (var shot in ScreenshotsPanel.Children.OfType<Button>()) shot.XYFocusUp = top;
+    }
 
     /// <summary>
     /// Put controller focus on the first visible action. Wishlist games have no Play/Install,
@@ -426,11 +441,20 @@ public sealed partial class GameDetailsPage : Page
     /// </summary>
     private void FocusFirstAction()
     {
-        Button? target = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, BackButton }
+        // Left-most visible button, in on-screen order. FocusState.Keyboard, not Programmatic:
+        // gamepad input reaches us synthesised, so Programmatic focus drew no focus rectangle and
+        // the page opened looking like nothing was selected (device 30 Nov). Re-apply after
+        // layout too, because the tile that opened the page can grab focus back as it unloads.
+        Button? target = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, UninstallButton, HideButton, BackButton }
             .FirstOrDefault(b => b.Visibility == Visibility.Visible);
         if (target == null) return;
-        if (!target.Focus(FocusState.Programmatic))
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => target.Focus(FocusState.Programmatic));
+        target.Focus(FocusState.Keyboard);
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            if (focused != target) target.Focus(FocusState.Keyboard);
+            target.StartBringIntoView();
+        });
     }
 
     private bool _viewerOpen;
