@@ -148,7 +148,7 @@ public class SteamWishlistService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Error] Failed to get app details for AppID {appId}: {ex.Message}");
+            AppLog.Write("wishlist", $"Steam appdetails failed for {appId}: {ex.Message}");
         }
         return null;
     }

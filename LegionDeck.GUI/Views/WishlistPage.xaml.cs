@@ -213,8 +213,19 @@ public sealed partial class WishlistPage : Page
         
         try
         {
-            var items = await _wishlistService.GetWishlistAsync();
-            Log($"Fetched {items.Count} items from SteamWishlistService");
+            List<SteamWishlistItem> items;
+            try
+            {
+                items = await _wishlistService.GetWishlistAsync();
+                Log($"Fetched {items.Count} items from SteamWishlistService");
+            }
+            catch (Exception ex) when (Wishlist.Count > 0 && !(ex is UnauthorizedAccessException && retryOnAuthFailure))
+            {
+                // Steam's list couldn't be fetched (session expired, offline): still refresh prices,
+                // release dates and Game Pass for the games we already have, so tiles aren't blank.
+                Log($"Couldn't fetch the wishlist from Steam ({ex.GetType().Name}: {ex.Message}); refreshing details for the {Wishlist.Count} saved games instead.");
+                items = Wishlist.Select(w => new SteamWishlistItem { AppId = w.AppId, Name = w.Name, Priority = w.Priority, Added = w.Added }).ToList();
+            }
             
             Wishlist.Clear(); // Clear old items only after successful fetch
             var processedItems = new ConcurrentBag<SteamWishlistItemViewModel>();
@@ -291,6 +302,7 @@ public sealed partial class WishlistPage : Page
                     if (!string.IsNullOrEmpty(item.Name))
                     {
                         var plains = await _itadService.GetPlainIdsAsync(item.Name);
+                        vm.PlainIds = plains;
                         if (plains.Any())
                         {
                             var subs = await _itadService.IsOnSubscriptionAsync(plains);
@@ -329,6 +341,10 @@ public sealed partial class WishlistPage : Page
             });
 
             await Task.WhenAll(tasks);
+            var done = processedItems.ToList();
+            Log($"Wishlist details: {done.Count} games, {done.Count(v => v.BestPrice.HasValue)} with ITAD deals, " +
+                $"{done.Count(v => v.UserHasAccess)} included, {done.Count(v => v.ReleaseDateComingSoon)} coming soon, " +
+                $"{done.Count(v => !string.IsNullOrEmpty(v.SteamPriceText))} with a Steam price, {done.Count(v => v.PlainIds.Count == 0)} not matched on ITAD.");
 
             // Games you can already play with your subscriptions first, then the biggest discounts.
             var ordered = processedItems.OrderByDescending(i => i.UserHasAccess).ThenByDescending(i => i.PriceCut).ThenBy(i => i.Name).ToList();
@@ -357,7 +373,8 @@ public sealed partial class WishlistPage : Page
                 }
                 else
                 {
-                     Log("Silent refresh failed. User interaction required (Login in Settings).");
+                     Log("Silent refresh failed. User interaction required (Login in Settings). Refreshing details for saved games.");
+                     await SyncWishlistAsync(false);
                 }
             }
             else
