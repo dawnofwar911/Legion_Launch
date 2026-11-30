@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -389,12 +390,28 @@ public sealed partial class GameDetailsPage : Page
             ScreenshotsPanel.Children.Clear();
             foreach (var url in details.Screenshots)
             {
-                ScreenshotsPanel.Children.Add(new Border
+                // A focusable wrapper so the D-pad can land on screenshots (device 30 Nov:
+                // couldn't reach them); focusing one scrolls it into view on both axes.
+                var shot = new Button
                 {
+                    Padding = new Thickness(0),
                     CornerRadius = new CornerRadius(8),
-                    Width = 400, Height = 225,
-                    Child = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(url)) }
-                });
+                    Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    BorderThickness = new Thickness(0),
+                    UseSystemFocusVisuals = true,
+                    Content = new Border
+                    {
+                        CornerRadius = new CornerRadius(8),
+                        Width = 400, Height = 225,
+                        Child = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(url)) }
+                    }
+                };
+                AutomationProperties.SetName(shot, "Screenshot");
+                var index = ScreenshotsPanel.Children.Count;
+                var all = details.Screenshots;
+                shot.Click += async (_, _) => await ShowScreenshotViewerAsync(all, index);
+                shot.GotFocus += (s, _) => ((FrameworkElement)s).StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5 });
+                ScreenshotsPanel.Children.Add(shot);
             }
             ScreenshotsScroller.Visibility = details.Screenshots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         });
@@ -414,5 +431,48 @@ public sealed partial class GameDetailsPage : Page
         if (target == null) return;
         if (!target.Focus(FocusState.Programmatic))
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => target.Focus(FocusState.Programmatic));
+    }
+
+    private bool _viewerOpen;
+
+    /// <summary>A on a screenshot: show it large. Previous/Next step through, B closes.</summary>
+    private async Task ShowScreenshotViewerAsync(System.Collections.Generic.IList<string> urls, int index)
+    {
+        if (_viewerOpen || urls.Count == 0 || XamlRoot == null) return;
+        _viewerOpen = true;
+        try
+        {
+            var size = XamlRoot.Size;
+            var image = new Image
+            {
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+                MaxWidth = size.Width * 0.85,
+                MaxHeight = size.Height * 0.7
+            };
+            var counter = new TextBlock { Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center };
+            void Show()
+            {
+                image.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(urls[index]));
+                counter.Text = $"{index + 1} of {urls.Count}";
+            }
+            Show();
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Content = new StackPanel { Spacing = 8, Children = { image, counter } },
+                PrimaryButtonText = urls.Count > 1 ? "Previous" : null,
+                SecondaryButtonText = urls.Count > 1 ? "Next" : null,
+                CloseButtonText = "Close",
+                DefaultButton = urls.Count > 1 ? ContentDialogButton.Secondary : ContentDialogButton.Close
+            };
+            dialog.Resources["ContentDialogMaxWidth"] = size.Width * 0.9;
+            dialog.Resources["ContentDialogMaxHeight"] = size.Height * 0.95;
+            dialog.PrimaryButtonClick += (_, e) => { e.Cancel = true; index = (index - 1 + urls.Count) % urls.Count; Show(); };
+            dialog.SecondaryButtonClick += (_, e) => { e.Cancel = true; index = (index + 1) % urls.Count; Show(); };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex) { LegionDeck.Core.Services.AppLog.Swallowed(ex); }
+        finally { _viewerOpen = false; }
     }
 }
