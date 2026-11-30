@@ -112,6 +112,7 @@ public sealed partial class GameDetailsPage : Page
                 _ = LoadHeroImageAsync(wishlistVM, wishlistVM.AppId.ToString());
             }
 
+            StoreButton.Content = StoreLabel(wishlistVM);
             StoreButton.Visibility = Visibility.Visible;
             
             SubscriptionPanel.Visibility = (wishlistVM.IsOnGamePass || wishlistVM.IsOnEaPlay || wishlistVM.IsOnEaPlayPro || wishlistVM.IsOnUbisoftPlus) 
@@ -250,10 +251,30 @@ public sealed partial class GameDetailsPage : Page
     {
         if (_gameViewModel is SteamWishlistItemViewModel wishlistVM)
         {
-            var uri = $"steam://store/{wishlistVM.AppId}";
+            var uri = StoreUri(wishlistVM);
+            AppLog.Write("details", $"Store button for {wishlistVM.Name}: {uri}");
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         }
     }
+
+    /// <summary>
+    /// Where the store button goes for a wishlist game: the Xbox app when it's in your Xbox /
+    /// Game Pass library or on Game Pass, otherwise Steam (Alex, 30 Nov).
+    /// </summary>
+    private static string StoreUri(SteamWishlistItemViewModel vm)
+    {
+        if (vm.OwnedOn == "Xbox" && !string.IsNullOrEmpty(vm.OwnedOnId))
+            return $"msxbox://game/?productId={Uri.EscapeDataString(vm.OwnedOnId)}";
+        if (vm.IsOnGamePass)
+            return $"ms-windows-store://search/?query={Uri.EscapeDataString(vm.Name ?? "")}";
+        return $"steam://store/{vm.AppId}";
+    }
+
+    private static string StoreLabel(SteamWishlistItemViewModel vm) =>
+        vm.OwnedOn == "Xbox" && !string.IsNullOrEmpty(vm.OwnedOnId) ? "Open in Xbox app"
+        : vm.IsOnGamePass ? "Find in Microsoft Store"
+        : "Open in Steam";
+
 
     /// <summary>Set when the user hides a game here; the library removes it on return.</summary>
     public static string? HiddenGameId { get; set; }

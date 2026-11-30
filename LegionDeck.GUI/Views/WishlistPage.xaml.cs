@@ -191,13 +191,14 @@ public sealed partial class WishlistPage : Page
             catch (Exception ex) { AppLog.Swallowed(ex); }
 
             var owned = new Dictionary<string, string>();
+            var ownedIds = new Dictionary<string, string>();
             foreach (var store in new[] { "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
                 foreach (var g in await cache.LoadLibraryAsync(store))
                 {
                     var key = LocalLibraryService.NormalizeName(g.Name);
                     if (key.Length == 0) continue;
                     if (g.IsInstalled) installed.Add(key);
-                    owned.TryAdd(key, store);
+                    if (owned.TryAdd(key, store)) ownedIds[key] = g.Id;
                 }
 
             var installedHits = items.Where(i => installed.Contains(LocalLibraryService.NormalizeName(i.Name))).ToList();
@@ -206,7 +207,11 @@ public sealed partial class WishlistPage : Page
             items = items.Except(installedHits).ToList();
 
             foreach (var i in items)
-                i.OwnedOn = owned.TryGetValue(LocalLibraryService.NormalizeName(i.Name), out var store) ? store : null;
+            {
+                var key = LocalLibraryService.NormalizeName(i.Name);
+                i.OwnedOn = owned.TryGetValue(key, out var store) ? store : null;
+                i.OwnedOnId = i.OwnedOn != null && ownedIds.TryGetValue(key, out var id) ? id : null;
+            }
             var n = items.Count(i => i.OwnedOn != null);
             if (n > 0) AppLog.Write("wishlist", $"{n} wishlist games are already in another library: " + string.Join(", ", items.Where(i => i.OwnedOn != null).Select(i => $"{i.Name} ({i.OwnedOn})")));
             return items.OrderByDescending(i => i.OwnedOn != null).ToList();
