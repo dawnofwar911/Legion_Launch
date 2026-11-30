@@ -107,7 +107,7 @@
                         <Grid Width="200" Height="300" CornerRadius="10" Background="{ThemeResource ControlFillColorSecondaryBrush}">
                             <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" Opacity="0.5" FontSize="16" />
-                            <Image Source="{x:Bind ImgCapsule, Mode=OneWay}" Stretch="UniformToFill"
+                            <Image Source="{x:Bind CoverImage, Mode=OneWay}" Stretch="UniformToFill"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    ImageFailed="Image_ImageFailed" />
                             <Border Background="{x:Bind Source, Converter={StaticResource SourceToColorConverter}}"
