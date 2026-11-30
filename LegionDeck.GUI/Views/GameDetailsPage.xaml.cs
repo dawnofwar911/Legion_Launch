@@ -441,11 +441,20 @@ public sealed partial class GameDetailsPage : Page
     /// </summary>
     private void FocusFirstAction()
     {
-        Button? target = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, BackButton }
+        // Left-most visible button, in on-screen order. FocusState.Keyboard, not Programmatic:
+        // gamepad input reaches us synthesised, so Programmatic focus drew no focus rectangle and
+        // the page opened looking like nothing was selected (device 30 Nov). Re-apply after
+        // layout too, because the tile that opened the page can grab focus back as it unloads.
+        Button? target = new[] { PlayButton, InstallButton, StoreButton, FavouriteButton, UninstallButton, HideButton, BackButton }
             .FirstOrDefault(b => b.Visibility == Visibility.Visible);
         if (target == null) return;
-        if (!target.Focus(FocusState.Programmatic))
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => target.Focus(FocusState.Programmatic));
+        target.Focus(FocusState.Keyboard);
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            var focused = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            if (focused != target) target.Focus(FocusState.Keyboard);
+            target.StartBringIntoView();
+        });
     }
 
     private bool _viewerOpen;
