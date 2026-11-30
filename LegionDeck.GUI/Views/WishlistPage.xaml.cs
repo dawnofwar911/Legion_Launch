@@ -162,7 +162,7 @@ public sealed partial class WishlistPage : Page
 
     /// <summary>
     /// Games you already own on Steam are dropped (Steam's own list can lag, or come from the
-    /// saved copy when Steam can't be reached). Games owned on another store stay, labelled with
+    /// saved copy when Steam can't be reached). Installed games are dropped too. Games owned (not installed) on another store stay, labelled with
     /// that store and listed first, so you can install them from there instead (Alex, 30 Nov).
     /// </summary>
     private static async Task<List<SteamWishlistItemViewModel>> MarkOwnedAsync(List<SteamWishlistItemViewModel> items)
@@ -178,23 +178,32 @@ public sealed partial class WishlistPage : Page
                 AppLog.Write("wishlist", $"Hiding {dropped.Count} wishlist games you own on Steam: " + string.Join(", ", dropped.Select(d => d.Name)));
             items = items.Except(dropped).ToList();
 
-            var owned = new Dictionary<string, string>();
-            foreach (var store in new[] { "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
-                foreach (var g in await cache.LoadLibraryAsync(store))
-                {
-                    var key = LocalLibraryService.NormalizeName(g.Name);
-                    if (key.Length > 0) owned.TryAdd(key, store);
-                }
-            // Installed games from any launcher count too.
+            // Installed games (any launcher) don't need to be on the list at all (Alex, 30 Nov).
+            var installed = new HashSet<string>();
             try
             {
                 foreach (var g in await Task.Run(() => new LocalLibraryService().GetInstalledGames()))
                 {
                     var key = LocalLibraryService.NormalizeName(g.Name);
-                    if (key.Length > 0) owned.TryAdd(key, g.Source);
+                    if (key.Length > 0) installed.Add(key);
                 }
             }
             catch (Exception ex) { AppLog.Swallowed(ex); }
+
+            var owned = new Dictionary<string, string>();
+            foreach (var store in new[] { "Epic", "EA", "Ubisoft", "Battle.net", "Xbox" })
+                foreach (var g in await cache.LoadLibraryAsync(store))
+                {
+                    var key = LocalLibraryService.NormalizeName(g.Name);
+                    if (key.Length == 0) continue;
+                    if (g.IsInstalled) installed.Add(key);
+                    owned.TryAdd(key, store);
+                }
+
+            var installedHits = items.Where(i => installed.Contains(LocalLibraryService.NormalizeName(i.Name))).ToList();
+            if (installedHits.Count > 0)
+                AppLog.Write("wishlist", $"Hiding {installedHits.Count} installed wishlist games: " + string.Join(", ", installedHits.Select(d => d.Name)));
+            items = items.Except(installedHits).ToList();
 
             foreach (var i in items)
                 i.OwnedOn = owned.TryGetValue(LocalLibraryService.NormalizeName(i.Name), out var store) ? store : null;
