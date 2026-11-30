@@ -441,6 +441,6 @@ public sealed partial class WishlistPage : Page
     private void Grid_BringFocusedIntoView(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is GridViewItem gvi)
-            gvi.StartBringIntoView(new BringIntoViewOptions { TopMargin = 24, BottomMargin = 32, AnimationDesired = true });
+            gvi.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, TargetRect = new Windows.Foundation.Rect(-12, -24, gvi.ActualWidth + 24, gvi.ActualHeight + 56) });
     }
 }
