@@ -117,87 +117,55 @@ public class SteamGridDbService
         return null;
     }
 
+    // Highest-scored grid, but official-looking art first: SteamGridDB's "alternate" style is box art,
+    // while the default list can rank fan art top (device 30 Nov: a pixel-art map for AC Odyssey,
+    // a pattern for Lossless Scaling). Animated, humour and NSFW grids are never used.
+    private const string GridFilter = "&types=static&nsfw=false&humor=false";
+
     public async Task<string?> GetVerticalCoverByGameIdAsync(int gameId)
     {
         EnsureApiKey();
-
-        var url = $"{BaseUrl}grids/game/{gameId}?dimensions=600x900,342x482,660x930";
-        
-        try
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-            
-            var response = await _httpClient.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Log($"GetGrid failed for ID {gameId}. Status: {response.StatusCode}. Content: {errorContent}");
-                return null;
-            }
-
-            var json = await response.Content.ReadAsStringAsync();
-            var result = JsonSerializer.Deserialize<SgdbResponse<List<SgdbImage>>>(json);
-
-            if (result?.Success == true && result.Data != null && result.Data.Any())
-            {
-                var urlResult = result.Data.OrderByDescending(x => x.Score).FirstOrDefault()?.Url;
-                Log($"Found cover for ID {gameId}: {urlResult}");
-                return urlResult;
-            }
-            else
-            {
-                Log($"No cover found for ID {gameId}");
-            }
-        }
-        catch (Exception ex)
-        {
-            Log($"GetGrid Error for ID {gameId}: {ex.Message}");
-        }
-
-        return null;
+        var path = $"grids/game/{gameId}?dimensions=600x900,342x482,660x930";
+        return await GetBestGridAsync(path + "&styles=alternate" + GridFilter, $"ID {gameId}")
+            ?? await GetBestGridAsync(path + GridFilter, $"ID {gameId}");
     }
 
     public async Task<string?> GetVerticalCoverAsync(int steamAppId)
     {
         EnsureApiKey();
-
-        var url = $"{BaseUrl}grids/steam/{steamAppId}?dimensions=600x900,342x482,660x930";
-        
+        // Steam's own library capsule is the game's real cover; use it when the game has one.
+        var official = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{steamAppId}/library_600x900_2x.jpg";
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var head = new HttpRequestMessage(HttpMethod.Head, official);
+            using var resp = await _httpClient.SendAsync(head);
+            if (resp.IsSuccessStatusCode) { Log($"Using Steam capsule for SteamAppId {steamAppId}"); return official; }
+        }
+        catch (Exception ex) { Log($"Steam capsule check failed for {steamAppId}: {ex.Message}"); }
+
+        var path = $"grids/steam/{steamAppId}?dimensions=600x900,342x482,660x930";
+        return await GetBestGridAsync(path + "&styles=alternate" + GridFilter, $"SteamAppId {steamAppId}")
+            ?? await GetBestGridAsync(path + GridFilter, $"SteamAppId {steamAppId}");
+    }
+
+    private async Task<string?> GetBestGridAsync(string pathAndQuery, string what)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}{pathAndQuery}");
             if (!string.IsNullOrEmpty(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-            
             var response = await _httpClient.SendAsync(request);
-            if (!response.IsSuccessStatusCode) 
+            if (!response.IsSuccessStatusCode)
             {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Log($"GetGrid failed for SteamAppId {steamAppId}. Status: {response.StatusCode}. Content: {errorContent}");
+                Log($"GetGrid failed for {what}. Status: {response.StatusCode}. Content: {await response.Content.ReadAsStringAsync()}");
                 return null;
             }
-
-            var json = await response.Content.ReadAsStringAsync();
-            var result = JsonSerializer.Deserialize<SgdbResponse<List<SgdbImage>>>(json);
-
-            if (result?.Success == true && result.Data != null && result.Data.Any())
-            {
-                // Return the highest scored image
-                var urlResult = result.Data.OrderByDescending(x => x.Score).FirstOrDefault()?.Url;
-                Log($"Found cover for SteamAppId {steamAppId}: {urlResult}");
-                return urlResult;
-            }
-            else
-            {
-                Log($"No cover found for SteamAppId {steamAppId}");
-            }
+            var result = JsonSerializer.Deserialize<SgdbResponse<List<SgdbImage>>>(await response.Content.ReadAsStringAsync());
+            var url = result?.Success == true ? result.Data?.OrderByDescending(x => x.Score).FirstOrDefault()?.Url : null;
+            Log(url != null ? $"Found cover for {what}: {url}" : $"No cover found for {what} ({pathAndQuery})");
+            return url;
         }
-        catch (Exception ex)
-        {
-            Log($"GetGrid Error for SteamAppId {steamAppId}: {ex.Message}");
-        }
-
-        return null;
+        catch (Exception ex) { Log($"GetGrid Error for {what}: {ex.Message}"); return null; }
     }
 
     public async Task<string?> GetHeroImageByGameIdAsync(int gameId)

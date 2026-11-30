@@ -97,7 +97,7 @@ public sealed partial class HomePage : Page
             // Recently played: prefer the live installed entry (accurate install state/launch info).
             var recent = PlayHistoryService.Instance.GetRecent(12)
                 .Select(h => installedByKey.TryGetValue($"{h.Game.Source}|{h.Game.Id}", out var live) ? (h, live) : (h, h.Game))
-                .Where(x => !_metadataService.IsHidden(x.Item2.Id))
+                .Where(x => !_metadataService.IsHidden(x.Item2.Id) && !CompanionTools.IsTool(x.Item2.Id, x.Item2.Source, x.Item2.Name))
                 .ToList();
 
             _recent.Clear();
@@ -107,7 +107,7 @@ public sealed partial class HomePage : Page
 
             var recentKeys = recent.Select(r => $"{r.Item2.Source}|{r.Item2.Id}").ToHashSet();
             _installed.Clear();
-            foreach (var g in installed.Where(g => !recentKeys.Contains($"{g.Source}|{g.Id}") && !_metadataService.IsHidden(g.Id))
+            foreach (var g in installed.Where(g => !recentKeys.Contains($"{g.Source}|{g.Id}") && !_metadataService.IsHidden(g.Id) && !CompanionTools.IsTool(g.Id, g.Source, g.Name))
                                        .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase))
                 _installed.Add(ToViewModel(g));
             EmptyText.Visibility = _installed.Count == 0 && recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
