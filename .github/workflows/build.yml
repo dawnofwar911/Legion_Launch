@@ -50,6 +50,7 @@ jobs:
         with:
           name: LegionDeck-win-x64
           path: artifacts/LegionDeck
+          retention-days: 7
 
       # Every push to main becomes a release that LegionDeck's Settings > Updates can install.
       - name: Release
